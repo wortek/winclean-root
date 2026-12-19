@@ -1,1020 +1,1524 @@
-<!DOCTYPE html>
-<html lang="ru" class="dark">
+<!doctype html>
+<html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WinClean Root — Interactive Cleanup & Remote Screen</title>
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['"Segoe UI Variable"', 'Inter', 'system-ui', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'Consolas', 'monospace'],
-          },
-          colors: {
-            win: {
-              blue: '#60CDFF',
-              accent: '#0078D4',
-              darkBg: '#090D16',
-            }
-          }
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="referrer" content="no-referrer" />
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'self' 'unsafe-inline' blob: data:;
+             connect-src 'self' http://127.0.0.1:8765;
+             img-src 'self' blob: data:;
+             frame-ancestors 'none';
+             object-src 'none';
+             base-uri 'self';" />
+    <title>WinClean Root v3.7 Fixed Upload</title>
+    <style>
+        :root {
+            --bg-base: #050814;
+            --bg-layer: radial-gradient(circle at 18% 12%, rgba(124, 58, 237, 0.36) 0%, rgba(15, 23, 42, 0.94) 52%, #050814 100%);
+            --glass: rgba(16, 22, 44, 0.72);
+            --glass-strong: rgba(24, 33, 66, 0.88);
+            --glass-border: rgba(196, 181, 253, 0.24);
+            --glass-shine: rgba(255, 255, 255, 0.14);
+            --text: #f3f4ff;
+            --muted: #9aa6c7;
+            --accent: #7c3aed;
+            --accent-2: #6366f1;
+            --warn: #fbbf24;
+            --blur: 26px;
+            --saturate: 190%;
+            --radius: 18px;
+            --pad: 18px;
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
         }
-      }
-    };
-  </script>
 
-  <style>
-    /* Base Theme */
-    body {
-      background-color: #EEF3FA;
-      color: #0F172A;
-      overflow-x: hidden;
-      transition: background-color 0.3s ease, color 0.3s ease;
-    }
+        body.liquid-glass {
+            --glass: rgba(22, 30, 62, 0.42);
+            --glass-strong: rgba(34, 46, 92, 0.60);
+            --glass-border: rgba(226, 232, 240, 0.38);
+        }
 
-    html.dark body {
-      background-color: #080C14;
-      color: #F1F5F9;
-    }
+        body.no-glass {
+            --blur: 0px;
+            --saturate: 100%;
+            --glass: rgba(14, 20, 38, 0.96);
+            --glass-strong: rgba(22, 31, 58, 0.98);
+        }
 
-    /* Animated Aurora / Mesh Background Blobs */
-    .aurora-bg {
-      position: fixed;
-      inset: 0;
-      z-index: -2;
-      overflow: hidden;
-      pointer-events: none;
-    }
+        body.compact {
+            --radius: 13px;
+            --pad: 13px;
+        }
 
-    .aurora-blob {
-      position: absolute;
-      border-radius: 9999px;
-      filter: blur(95px);
-      opacity: 0.42;
-      will-change: transform;
-      animation: floatBlob 18s ease-in-out infinite alternate;
-    }
+        * {
+            box-sizing: border-box;
+        }
 
-    html.dark .aurora-blob {
-      opacity: 0.34;
-    }
+        html, body {
+            margin: 0;
+            min-height: 100%;
+            font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+            color: var(--text);
+            background: var(--bg-base);
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
 
-    .blob-1 {
-      width: 44vw;
-      height: 44vw;
-      top: -12vw;
-      left: -8vw;
-      background: radial-gradient(circle, #0ea5e9 0%, #2563eb 60%, transparent 100%);
-      animation-duration: 20s;
-    }
+        html {
+            scrollbar-gutter: stable;
+        }
 
-    .blob-2 {
-      width: 38vw;
-      height: 38vw;
-      bottom: -10vw;
-      right: -6vw;
-      background: radial-gradient(circle, #6366f1 0%, #06b6d4 65%, transparent 100%);
-      animation-duration: 24s;
-      animation-delay: -5s;
-    }
+        #bgLayer {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background: var(--bg-layer);
+            background-size: cover;
+            background-position: center;
+            transform: translateZ(0);
+            will-change: transform;
+            transition: background 0.5s ease;
+        }
 
-    .blob-3 {
-      width: 32vw;
-      height: 32vw;
-      top: 38%;
-      left: 42%;
-      background: radial-gradient(circle, #38bdf8 0%, #818cf8 65%, transparent 100%);
-      animation-duration: 16s;
-      animation-delay: -9s;
-    }
+        #bgCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            transform: translateZ(0);
+            will-change: opacity;
+        }
 
-    @keyframes floatBlob {
-      0% { transform: translate(0, 0) scale(1); }
-      50% { transform: translate(4vw, -3vw) scale(1.12); }
-      100% { transform: translate(-3vw, 4vw) scale(0.94); }
-    }
+            #bgCanvas.active {
+                opacity: 0.72;
+            }
 
-    /* Floating Particles Canvas */
-    #particles-canvas {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      pointer-events: none;
-    }
+        .app-root {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
 
-    /* Windows 11 Mica Glass Cards */
-    .glass-card {
-      background: rgba(255, 255, 255, 0.72);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      border: 1px solid rgba(15, 23, 42, 0.08);
-      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.05);
-      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease;
-    }
+        .demo-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 8px 18px;
+            font-size: 12px;
+            background: rgba(245, 158, 11, 0.16);
+            border-bottom: 1px solid rgba(251, 191, 36, 0.36);
+            color: #fde68a;
+        }
 
-    html.dark .glass-card {
-      background: rgba(18, 24, 38, 0.62);
-      border: 1px solid rgba(255, 255, 255, 0.09);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.32);
-    }
+        .container {
+            max-width: 1240px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 18px 20px 44px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-width: 0;
+        }
 
-    .glass-card:hover {
-      border-color: rgba(14, 165, 233, 0.42);
-      box-shadow: 0 14px 36px rgba(14, 165, 233, 0.12);
-    }
+        .glass {
+            position: relative;
+            background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.01)), var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius);
+            backdrop-filter: blur(var(--blur)) saturate(var(--saturate)) brightness(1.06);
+            -webkit-backdrop-filter: blur(var(--blur)) saturate(var(--saturate)) brightness(1.06);
+            box-shadow: inset 0 1px 0 var(--glass-shine), inset 0 0 0 1px rgba(255,255,255,0.04), 0 18px 48px rgba(2,6,23,0.55), 0 4px 14px rgba(56,189,248,0.06);
+            contain: layout style paint;
+            transition: transform 0.3s var(--ease-out-expo), box-shadow 0.3s var(--ease-out-expo), border-color 0.3s ease;
+            will-change: transform, box-shadow;
+        }
 
-    /* Tactile Animated Buttons with Glowing Border & Ripple */
-    .btn-fluent {
-      position: relative;
-      overflow: hidden;
-      transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, background-color 0.2s ease;
-    }
+            .glass:hover {
+                border-color: rgba(196,181,253,0.55);
+                box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 22px 60px rgba(2,6,23,0.6), 0 6px 18px rgba(124,58,237,0.18);
+                transform: translateY(-2px);
+            }
 
-    .btn-fluent:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.28);
-    }
+        body.liquid-glass .glass::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            pointer-events: none;
+            background: linear-gradient(135deg, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0.06) 28%, transparent 52%, rgba(167,139,250,0.14) 82%, rgba(56,189,248,0.10) 100%);
+            mix-blend-mode: screen;
+            opacity: 0.95;
+        }
 
-    .btn-fluent:active:not(:disabled) {
-      transform: translateY(0px) scale(0.96);
-    }
+        body.liquid-glass .glass::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            pointer-events: none;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -1px 0 rgba(0,0,0,0.18);
+        }
 
-    .btn-fluent::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(120deg, transparent 20%, rgba(255, 255, 255, 0.26) 50%, transparent 80%);
-      transform: translateX(-120%);
-      transition: transform 0.65s ease;
-      pointer-events: none;
-    }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 16px 20px;
+        }
 
-    .btn-fluent:hover:not(:disabled)::after {
-      transform: translateX(120%);
-    }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
 
-    .ripple-dot {
-      position: absolute;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.45);
-      transform: scale(0);
-      animation: rippleAnim 0.55s ease-out forwards;
-      pointer-events: none;
-    }
+        .brand-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            font-size: 18px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 8px 22px rgba(124, 58, 237, 0.35);
+        }
 
-    @keyframes rippleAnim {
-      to { transform: scale(4); opacity: 0; }
-    }
+        .brand-title {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 700;
+        }
 
-    /* Progress Bar Shimmer */
-    .progress-bar-animated {
-      background: linear-gradient(90deg, #0ea5e9, #38bdf8, #818cf8, #0ea5e9);
-      background-size: 200% 100%;
-      animation: shimmerMove 1.4s linear infinite;
-    }
+        .muted {
+            color: var(--muted);
+            font-size: 13px;
+        }
 
-    @keyframes shimmerMove {
-      0% { background-position: 0% 50%; }
-      100% { background-position: 200% 50%; }
-    }
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
 
-    /* Tab Transitions */
-    .tab-panel {
-      animation: panelFadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
-    }
+        .segmented {
+            display: inline-flex;
+            padding: 3px;
+            border-radius: 11px;
+            background: rgba(6, 10, 24, 0.72);
+            border: 1px solid var(--glass-border);
+            gap: 2px;
+        }
 
-    @keyframes panelFadeIn {
-      from { opacity: 0; transform: translateY(10px) scale(0.99); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
+        .btn {
+            appearance: none;
+            border: 1px solid var(--glass-border);
+            background: var(--glass-strong);
+            color: var(--text);
+            border-radius: 11px;
+            padding: 8px 13px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s var(--ease-out-expo), border-color 0.2s ease, opacity 0.2s ease, background 0.2s ease;
+            will-change: transform;
+        }
 
-    .tab-btn.active {
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.2), rgba(99, 102, 241, 0.16));
-      color: #0284c7;
-      border-color: rgba(14, 165, 233, 0.4);
-      box-shadow: 0 4px 16px rgba(14, 165, 233, 0.15);
-    }
+            .btn:hover:not(:disabled) {
+                transform: translateY(-1px) scale(1.02);
+                border-color: rgba(216, 180, 254, 0.65);
+            }
 
-    html.dark .tab-btn.active {
-      color: #7dd3fc;
-      border-color: rgba(125, 211, 252, 0.35);
-    }
+            .btn:active:not(:disabled) {
+                transform: translateY(0) scale(0.98);
+            }
 
-    /* Custom Scrollbar */
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.32); border-radius: 999px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.55); }
+            .btn:disabled {
+                opacity: 0.55;
+                cursor: not-allowed;
+            }
 
-    /* Toast */
-    @keyframes toastPop {
-      from { opacity: 0; transform: translate(-50%, 20px) scale(0.92); }
-      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
-    }
-    .toast-show { animation: toastPop 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+            .btn.active {
+                background: linear-gradient(135deg, var(--accent), var(--accent-2));
+                border-color: rgba(221, 214, 254, 0.6);
+                color: #fff;
+            }
 
-    /* Remote Screen Scanline */
-    .monitor-screen {
-      background:
-        linear-gradient(rgba(18, 26, 45, 0.86), rgba(9, 13, 24, 0.94)),
-        radial-gradient(circle at 30% 25%, rgba(56, 189, 248, 0.22), transparent 60%);
-    }
-    .monitor-scanline {
-      background: repeating-linear-gradient(
-        0deg,
-        rgba(255, 255, 255, 0.015) 0px,
-        rgba(255, 255, 255, 0.015) 1px,
-        transparent 1px,
-        transparent 3px
-      );
-    }
-  </style>
+            .btn.primary {
+                background: linear-gradient(135deg, var(--accent), var(--accent-2));
+                border-color: rgba(221, 214, 254, 0.5);
+                color: #fff;
+            }
+
+            .btn.danger {
+                background: linear-gradient(135deg, rgba(220, 38, 38, 0.78), rgba(153, 27, 27, 0.88));
+                border-color: rgba(252, 165, 165, 0.45);
+            }
+
+        .segmented .btn {
+            border: none;
+            background: transparent;
+            padding: 6px 10px;
+            border-radius: 8px;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .card {
+            padding: var(--pad);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .kpi-label {
+            font-size: 11px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .kpi-val {
+            font-size: 24px;
+            font-weight: 800;
+            color: #c4b5fd;
+        }
+
+        .tabs-bar {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 10px 12px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 10px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent), #38bdf8);
+            transition: width 0.3s var(--ease-out-expo);
+        }
+
+        .row-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 11px 14px;
+            border-radius: 12px;
+            background: rgba(9, 14, 30, 0.56);
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            min-width: 0;
+            max-width: 100%;
+            transition: background 0.2s ease;
+        }
+
+            .row-item:hover {
+                background: rgba(15, 23, 42, 0.7);
+            }
+
+            .row-item strong, .row-item .muted {
+                overflow-wrap: anywhere;
+                word-break: break-word;
+            }
+
+            .row-item .badge {
+                flex-shrink: 0;
+            }
+
+        .badge {
+            font-size: 11px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            border: 1px solid rgba(165, 180, 252, 0.35);
+            background: rgba(99, 102, 241, 0.18);
+            color: #ddd6fe;
+        }
+
+            .badge.ok {
+                border-color: rgba(52, 211, 153, 0.5);
+                background: rgba(16, 185, 129, 0.18);
+                color: #a7f3d0;
+            }
+
+            .badge.warn {
+                border-color: rgba(251, 191, 36, 0.5);
+                background: rgba(245, 158, 11, 0.18);
+                color: #fde68a;
+            }
+
+        .input {
+            padding: 8px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+            background: rgba(8, 13, 28, 0.78);
+            color: var(--text);
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+            .input:focus {
+                border-color: var(--accent);
+                box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.2);
+            }
+
+        .audit-list {
+            margin: 8px 0 0;
+            padding-left: 18px;
+            max-height: 180px;
+            overflow: auto;
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+
+            .audit-list li {
+                margin-bottom: 4px;
+            }
+
+        .backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            background: rgba(2, 6, 23, 0.62);
+            display: none;
+            backdrop-filter: blur(4px);
+        }
+
+            .backdrop.open {
+                display: block;
+                animation: fadeIn 0.2s ease forwards;
+            }
+
+        .drawer {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: min(440px, 100vw);
+            height: 100vh;
+            z-index: 60;
+            background: rgba(10, 15, 32, 0.96);
+            border-left: 1px solid var(--glass-border);
+            padding: 18px;
+            overflow-y: auto;
+            transform: translateX(100%);
+            transition: transform 0.3s var(--ease-out-expo);
+        }
+
+            .drawer.open {
+                transform: translateX(0);
+            }
+
+        .setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 12px;
+            font-size: 13px;
+        }
+
+        .bg-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 7px;
+            margin-top: 8px;
+            max-height: 270px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+
+        .bg-swatch {
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 9px;
+            min-height: 48px;
+            display: flex;
+            align-items: flex-end;
+            color: #fff;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+            .bg-swatch:hover {
+                transform: scale(1.03);
+            }
+
+            .bg-swatch.active {
+                border-color: #fff;
+                box-shadow: 0 0 0 2px var(--accent);
+            }
+
+        .accent-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+
+        .accent-dot {
+            width: 28px;
+            height: 28px;
+            border-radius: 999px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: transform 0.2s var(--ease-out-expo), border-color 0.2s ease;
+        }
+
+            .accent-dot:hover {
+                transform: scale(1.1);
+            }
+
+            .accent-dot.active {
+                border-color: #fff;
+                transform: scale(1.15);
+            }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 80;
+            background: rgba(2, 6, 23, 0.72);
+            display: none;
+            place-items: center;
+            padding: 16px;
+            backdrop-filter: blur(4px);
+        }
+
+            .modal-backdrop.open {
+                display: grid;
+                animation: fadeIn 0.2s ease forwards;
+            }
+
+        .modal-card {
+            width: min(520px, 100%);
+            padding: 20px;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            z-index: 90;
+            padding: 10px 14px;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid rgba(196, 181, 253, 0.5);
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+            opacity: 0;
+            transform: translateY(8px);
+            pointer-events: none;
+            transition: all 0.3s var(--ease-out-expo);
+        }
+
+            .toast.show {
+                opacity: 1;
+                transform: translateY(0);
+            }
+
+        .hidden {
+            display: none !important;
+        }
+
+        button, .btn, .tab-btn, .badge, .kpi-label, .kpi-val, h1, h2, h3, strong, .glass, .row-item, .card, .muted, span, p {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        input, textarea, select {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        button:focus, .btn:focus {
+            outline: none;
+        }
+
+        ::selection {
+            background: rgba(124,58,237,0.35);
+            color: #fff;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 960px) {
+            .kpi-grid, .grid-3, .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
-<body class="min-h-screen antialiased selection:bg-sky-500/30">
-
-  <!-- Animated Aurora Background -->
-  <div class="aurora-bg">
-    <div class="aurora-blob blob-1"></div>
-    <div class="aurora-blob blob-2"></div>
-    <div class="aurora-blob blob-3"></div>
-  </div>
-  <!-- Floating Particles Canvas -->
-  <canvas id="particles-canvas"></canvas>
-
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl glass-card text-sm font-semibold text-sky-700 dark:text-sky-200 border-sky-400/40 shadow-2xl flex items-center gap-2.5">
-    <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center shrink-0">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-    </span>
-    <span id="toast-msg">Готово</span>
-  </div>
-
-  <!-- Extension Pairing Modal -->
-  <div id="extension-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/65 backdrop-blur-md">
-    <div class="glass-card rounded-3xl max-w-lg w-full p-6 border border-sky-400/30 shadow-2xl tab-panel">
-      <div class="flex items-start justify-between gap-3 mb-4">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500 flex items-center justify-center text-white shadow-lg">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-          </div>
-          <div>
-            <h3 class="text-base font-bold" data-i18n="modalTitle">Расширение для просмотра экрана с телефона</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400" data-i18n="modalSub">Реальное подключение за 1 минуту</p>
-          </div>
+<body>
+    <div id="bgLayer"></div>
+    <canvas id="bgCanvas"></canvas>
+    <div class="app-root">
+        <div class="demo-banner">
+            <span id="demoBannerText"></span>
+            <span class="badge warn" id="agentBadge"></span>
         </div>
-        <button onclick="closeExtensionModal()" class="p-2 rounded-xl hover:bg-slate-200/60 dark:hover:bg-slate-800 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-      </div>
+        <div class="container">
+            <header class="glass header">
+                <div class="brand">
+                    <div class="brand-icon">W</div>
+                    <div>
+                        <h1 class="brand-title">WinClean Root</h1>
+                        <div class="muted" id="headerSub"></div>
+                    </div>
+                </div>
+                <div class="controls">
+                    <div class="segmented" role="group" aria-label="Язык">
+                        <button class="btn active" type="button" data-lang="ru">RU</button>
+                        <button class="btn" type="button" data-lang="ua">UA</button>
+                    </div>
+                    <button class="btn" type="button" id="openSettingsBtn"></button>
+                    <button class="btn primary" type="button" id="headerScanBtn"></button>
+                </div>
+            </header>
+            <section class="kpi-grid">
+                <div class="glass card"><div class="kpi-label" id="kpiModeLbl"></div><div class="kpi-val" id="kpiModeVal"></div></div>
+                <div class="glass card"><div class="kpi-label" id="kpiFreedLbl"></div><div class="kpi-val" id="kpiFreedVal">0.00 МБ</div></div>
+                <div class="glass card"><div class="kpi-label" id="kpiProgLbl"></div><div class="kpi-val" id="kpiProgVal">0%</div></div>
+                <div class="glass card"><div class="kpi-label" id="kpiLastLbl"></div><div class="kpi-val" id="kpiLastVal">—</div></div>
+            </section>
+            <nav class="glass tabs-bar" id="tabsBar" aria-label="Разделы"></nav>
+            <section class="glass card" data-section="scan">
+                <div class="controls" style="justify-content:space-between;">
+                    <div><strong style="font-size:16px;" id="scanTitle"></strong><div class="muted" id="scanSub"></div></div>
+                    <div class="controls">
+                        <span class="badge" id="moduleCountBadge"></span>
+                        <button class="btn hidden" type="button" id="toggleAllProfilesBtn"></button>
+                        <button class="btn primary" type="button" id="runScanBtn"></button>
+                        <button class="btn danger" type="button" id="cleanSafeBtn"></button>
+                    </div>
+                </div>
+                <div>
+                    <div class="controls" style="justify-content:space-between;margin-bottom:6px;"><span class="muted" id="scanStage"></span><strong id="scanPct">0%</strong></div>
+                    <div class="progress-track"><div class="progress-fill" id="scanBar"></div></div>
+                </div>
+                <div class="controls" style="justify-content:space-between;"><div class="controls" id="catFilters"></div><input class="input" type="search" id="scanSearch" autocomplete="off" /></div>
+                <div class="grid-3" id="scanCards"></div>
+            </section>
+            <section class="glass card hidden" data-section="startup"><strong style="font-size:16px;" id="startupTitle"></strong><div id="startupList"></div></section>
+            <section class="glass card hidden" data-section="disk"><strong style="font-size:16px;" id="diskTitle"></strong><div class="grid-2" id="diskCards"></div></section>
+            <section class="glass card hidden" data-section="hardware"><div class="controls" style="justify-content:space-between;"><strong style="font-size:16px;" id="hwTitle"></strong><button class="btn" type="button" id="checkAgentBtn"></button></div><div class="grid-2" id="hwCards"></div></section>
+            <section class="glass card hidden" data-section="restore"><div class="controls" style="justify-content:space-between;"><strong style="font-size:16px;" id="restoreTitle"></strong><button class="btn primary" type="button" id="createRpBtn"></button></div><div id="restoreList"></div></section>
+            <section class="glass card hidden" data-section="software"><strong style="font-size:16px;" id="softTitle"></strong><div id="softList"></div></section>
 
-      <div class="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-        <div class="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800">
-          <p class="font-semibold text-sky-600 dark:text-sky-400 mb-1" data-i18n="extStep1">1. Chrome Remote Desktop (Расширение браузера)</p>
-          <p data-i18n="extStep1Desc">Установи расширение на ПК, задай PIN-код и открой приложение на телефоне (Android / iOS) — экран ПК появится мгновенно.</p>
-        </div>
-        <div class="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800">
-          <p class="font-semibold text-indigo-600 dark:text-indigo-400 mb-1" data-i18n="extStep2">2. RustDesk (Без аккаунтов и рекламы)</p>
-          <p data-i18n="extStep2Desc">Лёгкая open-source программа для ПК и смартфона. Вводишь ID и одноразовый пароль — получаешь 60 FPS экран ПК прямо в руке.</p>
-        </div>
-        <div class="p-3.5 rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800">
-          <p class="font-semibold text-emerald-600 dark:text-emerald-400 mb-1" data-i18n="extStep3">3. Синхронизация с этим интерфейсом</p>
-          <p data-i18n="extStep3Desc">Просто открой WinClean Root на ПК во время сеанса — все кнопки очистки и монитор будут удобно доступны прямо с экрана телефона.</p>
-        </div>
-      </div>
+            <!-- УДАЛЕНЫ ВКЛАДКИ GAMING И REMOTE -->
 
-      <div class="mt-5 flex justify-end gap-2.5">
-        <button onclick="closeExtensionModal()" class="btn-fluent px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-xs font-semibold shadow-lg" data-i18n="modalGotIt">Понятно, закрыть</button>
-      </div>
+            <section class="glass card">
+                <div class="controls" style="justify-content:space-between;"><strong id="exclTitle"></strong><div class="controls"><input class="input" type="text" id="exclInput" placeholder="C:\Путь\к\папке" /><button class="btn" type="button" id="addExclBtn"></button></div></div>
+                <div id="exclList"></div>
+            </section>
+            <section class="glass card">
+                <div class="controls" style="justify-content:space-between;"><strong id="auditTitle"></strong><div class="controls"><button class="btn" type="button" id="copyPsBtn"></button><button class="btn" type="button" id="exportJsonBtn"></button><button class="btn" type="button" id="exportCsvBtn"></button><button class="btn" type="button" id="exportTxtBtn"></button><button class="btn" type="button" id="clearAuditBtn"></button></div></div>
+                <ul class="audit-list" id="auditList"></ul>
+            </section>
+        </div>
     </div>
-  </div>
+    <div class="backdrop" id="drawerBackdrop"></div>
+    <aside class="drawer" id="settingsDrawer" aria-label="Настройки">
+        <div class="controls" style="justify-content:space-between;"><strong style="font-size:17px;" id="drawerTitle"></strong><button class="btn" type="button" id="closeSettingsBtn">✕</button></div>
+        <div class="setting-row"><span id="liquidGlassLbl"></span><button class="btn" type="button" id="liquidGlassBtn"></button></div>
+        <div class="setting-row"><span id="blurLbl"></span><input type="range" min="0" max="28" value="26" id="blurRange" /></div>
+        <div class="setting-row"><span id="gpuEconLbl"></span><button class="btn" type="button" id="gpuEconBtn"></button></div>
+        <div class="setting-row"><span id="compactLbl"></span><button class="btn" type="button" id="compactBtn"></button></div>
+        <div class="kpi-label" style="margin-top:16px;" id="bgLbl"></div>
+        <input class="input" type="search" id="bgSearch" autocomplete="off" style="width:100%;margin-top:6px;" />
+        <div class="bg-grid" id="bgGrid"></div>
+        <div class="kpi-label" style="margin-top:14px;" id="uploadLbl"></div>
 
-  <!-- Main Container -->
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-7">
-
-    <!-- Header -->
-    <header class="glass-card rounded-3xl p-4 sm:p-5 mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-      <div class="flex items-center gap-3.5">
-        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/30 shrink-0">
-          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
-          </svg>
-        </div>
-        <div>
-          <div class="flex items-center gap-2.5 flex-wrap">
-            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">WinClean <span class="bg-gradient-to-r from-sky-400 to-indigo-400 bg-clip-text text-transparent">Root</span></h1>
-            <span class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/30 font-semibold">v3.0 Fluent</span>
-          </div>
-          <p id="ui-subtitle" class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Очистка Windows в один клик с анимацией и удалённый экран ПК с телефона</p>
-        </div>
-      </div>
-
-      <!-- Controls -->
-      <div class="flex items-center gap-2.5 self-start md:self-auto">
-        <!-- RU / UA Toggle -->
-        <div class="inline-flex rounded-xl p-1 bg-slate-200/75 dark:bg-slate-900/75 border border-slate-300/60 dark:border-slate-700/60">
-          <button onclick="setLang('ru')" id="lang-ru" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition">RU</button>
-          <button onclick="setLang('ua')" id="lang-ua" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition">UA</button>
+        <!-- ИСПРАВЛЕННАЯ КНОПКА ЗАГРУЗКИ ФОНА -->
+        <div class="controls" style="margin-top:6px; width: 100%;">
+            <input type="file" id="bgUploadInput" accept="image/png,image/jpeg,image/webp,image/avif" style="display:none;" />
+            <button class="btn" type="button" id="triggerBgUpload" style="flex-shrink: 0;"></button>
+            <span id="bgFileName" class="muted" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; display: inline-block; vertical-align: middle;"></span>
         </div>
 
-        <!-- Theme Toggle -->
-        <button onclick="toggleTheme()" class="btn-fluent p-2.5 rounded-xl bg-slate-200/75 dark:bg-slate-900/75 border border-slate-300/60 dark:border-slate-700/60" title="Тема">
-          <svg class="w-4 h-4 hidden dark:block text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-          <svg class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
-        </button>
+        <div class="kpi-label" style="margin-top:14px;" id="accentLbl"></div>
+        <div class="accent-row" id="accentRow"></div>
+        <div class="controls" style="margin-top:16px;"><button class="btn" type="button" id="resetThemeBtn"></button></div>
 
-        <!-- Clean Everything Button -->
-        <button onclick="cleanAllModules()" id="btn-clean-all" class="btn-fluent px-4 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 text-white text-xs sm:text-sm font-bold shadow-lg shadow-sky-500/25 flex items-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-          <span data-i18n="cleanAllBtn">Очистить ВСЁ</span>
-        </button>
-      </div>
-    </header>
+        <!-- УДАЛЕН БЛОК ТОКЕНА ИЗ НАСТРОЕК -->
+    </aside>
+    <div class="modal-backdrop" id="modalBackdrop"><div class="glass modal-card"><strong style="font-size:16px;color:var(--warn);" id="modalTitle"></strong><p class="muted" id="modalText" style="margin:10px 0 12px;line-height:1.45;"></p><ul class="audit-list hidden" id="modalList"></ul><div class="controls" style="justify-content:flex-end;margin-top:14px;"><button class="btn" type="button" id="modalCancel"></button><button class="btn danger" type="button" id="modalOk"></button></div></div></div>
+    <div class="toast" id="toast"></div>
 
-    <!-- Live Stats Dashboard -->
-    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-      <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
-        <div>
-          <p class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold" data-i18n="statFreed">Освобождено всего</p>
-          <p class="text-2xl font-extrabold font-mono text-sky-600 dark:text-sky-400 mt-1"><span id="stat-freed-val">0.00</span> <span class="text-sm font-semibold">GB</span></p>
-        </div>
-        <div class="w-11 h-11 rounded-2xl bg-sky-500/15 text-sky-500 flex items-center justify-center">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
-        </div>
-      </div>
-
-      <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
-        <div>
-          <p class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold" data-i18n="statHealth">Здоровье системы</p>
-          <p class="text-2xl font-extrabold font-mono text-emerald-600 dark:text-emerald-400 mt-1"><span id="stat-health-val">72</span>%</p>
-        </div>
-        <div class="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-        </div>
-      </div>
-
-      <div class="glass-card rounded-2xl p-4 flex items-center justify-between">
-        <div>
-          <p class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold" data-i18n="statLastScan">Последняя очистка</p>
-          <p class="text-lg font-bold font-mono text-indigo-600 dark:text-indigo-300 mt-1.5" id="stat-last-scan">—</p>
-        </div>
-        <div class="w-11 h-11 rounded-2xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-        </div>
-      </div>
-    </section>
-
-    <!-- Navigation Tabs -->
-    <nav class="flex flex-wrap gap-2.5 mb-6" role="tablist">
-      <button onclick="switchTab('cleanup')" id="tab-cleanup" class="tab-btn active btn-fluent px-5 py-2.5 rounded-2xl border border-transparent text-sm font-semibold flex items-center gap-2">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-        <span data-i18n="tabCleanup">Центр очистки</span>
-      </button>
-
-      <button onclick="switchTab('remote')" id="tab-remote" class="tab-btn btn-fluent px-5 py-2.5 rounded-2xl border border-transparent text-sm font-semibold flex items-center gap-2">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-        <span data-i18n="tabRemote">Экран ПК с телефона</span>
-      </button>
-    </nav>
-
-    <!-- ===================== TAB 1: ONE-CLICK CLEANUP CENTER ===================== -->
-    <section id="panel-cleanup" class="tab-panel space-y-5">
-      <!-- Category Pills -->
-      <div class="glass-card rounded-2xl p-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div class="flex flex-wrap gap-2" id="category-filters"></div>
-        <div class="text-xs font-mono text-slate-500 dark:text-slate-400 px-2" id="modules-counter">20 модулей</div>
-      </div>
-
-      <!-- Cards Grid -->
-      <div id="cleanup-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
-    </section>
-
-    <!-- ===================== TAB 2: REMOTE PHONE SCREEN VIEWER ===================== -->
-    <section id="panel-remote" class="tab-panel hidden space-y-5">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <!-- Live Simulated Monitor -->
-        <div class="lg:col-span-8 glass-card rounded-3xl p-5 flex flex-col gap-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5">
-              <span id="conn-dot" class="w-3 h-3 rounded-full bg-rose-500 shadow-sm"></span>
-              <div>
-                <h2 class="text-base font-bold" data-i18n="remoteTitle">Экран ПК в реальном времени</h2>
-                <p id="conn-status-text" class="text-xs text-slate-500 dark:text-slate-400" data-i18n="statusOffline">Отключено — нажми «Подключиться»</p>
-              </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-              <select id="res-select" class="px-3 py-1.5 rounded-xl text-xs font-mono bg-slate-200/80 dark:bg-slate-900 border border-slate-300/60 dark:border-slate-700 outline-none">
-                <option value="1080p">1920×1080 (FHD)</option>
-                <option value="1440p">2560×1440 (2K)</option>
-                <option value="720p">1280×720 (HD)</option>
-              </select>
-              <select id="fps-select" class="px-3 py-1.5 rounded-xl text-xs font-mono bg-slate-200/80 dark:bg-slate-900 border border-slate-300/60 dark:border-slate-700 outline-none">
-                <option value="60">60 FPS</option>
-                <option value="30">30 FPS</option>
-              </select>
-              <button onclick="openExtensionModal()" class="btn-fluent px-3.5 py-1.5 rounded-xl bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-400/30 text-xs font-semibold" data-i18n="btnExtension">Расширение</button>
-            </div>
-          </div>
-
-          <!-- Desktop Monitor Preview -->
-          <div class="relative rounded-2xl overflow-hidden border border-slate-700/60 aspect-video monitor-screen shadow-inner flex flex-col">
-            <div class="absolute inset-0 monitor-scanline pointer-events-none"></div>
-
-            <!-- Simulated Windows 11 Desktop Content -->
-            <div id="monitor-offline" class="flex-1 flex flex-col items-center justify-center p-6 text-center z-10">
-              <div class="w-16 h-16 rounded-2xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-slate-400 mb-3">
-                <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-              </div>
-              <p class="text-sm font-semibold text-slate-200" data-i18n="monitorWaiting">Ожидание подключения смартфона...</p>
-              <p class="text-xs text-slate-400 mt-1" data-i18n="monitorHint">Введите PIN справа или нажмите «Подключить экран»</p>
-            </div>
-
-            <div id="monitor-online" class="hidden flex-1 flex-col justify-between p-4 z-10">
-              <div class="flex items-center justify-between text-[11px] font-mono text-sky-300 bg-slate-950/60 px-3 py-1.5 rounded-lg border border-sky-500/20">
-                <span>LIVE • DESKTOP-WIN11</span>
-                <span id="live-metrics">1920×1080 • 60 FPS • 14 ms</span>
-              </div>
-
-              <!-- Mini Desktop Icons + Active Window -->
-              <div class="flex-1 grid grid-cols-12 gap-3 py-4 items-center">
-                <div class="col-span-3 space-y-3 text-center text-[10px] text-slate-200">
-                  <div class="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition">
-                    <div class="w-7 h-7 mx-auto mb-1 rounded-lg bg-sky-500/30 flex items-center justify-center">🖥️</div>
-                    <span>This PC</span>
-                  </div>
-                  <div class="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition">
-                    <div class="w-7 h-7 mx-auto mb-1 rounded-lg bg-indigo-500/30 flex items-center justify-center">🗑️</div>
-                    <span>Recycle Bin</span>
-                  </div>
-                  <div class="p-2 rounded-lg bg-white/5 hover:bg-white/10 transition">
-                    <div class="w-7 h-7 mx-auto mb-1 rounded-lg bg-emerald-500/30 flex items-center justify-center">⚡</div>
-                    <span>WinClean</span>
-                  </div>
-                </div>
-                <div class="col-span-9 rounded-xl bg-slate-900/80 border border-white/10 p-4 shadow-xl backdrop-blur">
-                  <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-semibold text-sky-300">WinClean Root — Active Session</span>
-                    <span class="text-[10px] font-mono text-emerald-400">CPU 14% | RAM 38%</span>
-                  </div>
-                  <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden mb-2">
-                    <div class="h-full w-3/4 progress-bar-animated rounded-full"></div>
-                  </div>
-                  <p class="text-[11px] text-slate-400" id="monitor-action-log">Готов к приёму команд с телефона...</p>
-                </div>
-              </div>
-
-              <!-- Mini Windows 11 Taskbar -->
-              <div class="mx-auto px-4 py-1.5 rounded-xl bg-slate-950/75 border border-white/10 flex items-center gap-3">
-                <span class="w-4 h-4 rounded bg-sky-500 inline-block"></span>
-                <span class="w-4 h-4 rounded bg-indigo-400 inline-block"></span>
-                <span class="w-4 h-4 rounded bg-emerald-400 inline-block"></span>
-                <span class="w-4 h-4 rounded bg-amber-400 inline-block"></span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Quick Action Buttons -->
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-            <button onclick="remoteAction('Mute')" class="btn-fluent p-3 rounded-xl bg-slate-200/75 dark:bg-slate-900/75 border border-slate-300/50 dark:border-slate-700/60 text-xs font-semibold flex flex-col items-center gap-1">
-              <span>🔇</span><span data-i18n="actMute">Звук</span>
-            </button>
-            <button onclick="remoteAction('Screenshot')" class="btn-fluent p-3 rounded-xl bg-slate-200/75 dark:bg-slate-900/75 border border-slate-300/50 dark:border-slate-700/60 text-xs font-semibold flex flex-col items-center gap-1">
-              <span>📸</span><span data-i18n="actShot">Скриншот</span>
-            </button>
-            <button onclick="remoteAction('Restart Explorer')" class="btn-fluent p-3 rounded-xl bg-slate-200/75 dark:bg-slate-900/75 border border-slate-300/50 dark:border-slate-700/60 text-xs font-semibold flex flex-col items-center gap-1">
-              <span>🔄</span><span>Explorer</span>
-            </button>
-            <button onclick="remoteAction('Task Manager')" class="btn-fluent p-3 rounded-xl bg-slate-200/75 dark:bg-slate-900/75 border border-slate-300/50 dark:border-slate-700/60 text-xs font-semibold flex flex-col items-center gap-1">
-              <span>📊</span><span data-i18n="actTask">Диспетчер</span>
-            </button>
-            <button onclick="remoteAction('Lock PC')" class="btn-fluent p-3 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-xs font-semibold flex flex-col items-center gap-1 col-span-2 sm:col-span-1">
-              <span>🔒</span><span data-i18n="actLock">Блокировка</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Phone Pairing Panel -->
-        <div class="lg:col-span-4 glass-card rounded-3xl p-5 flex flex-col justify-between gap-4">
-          <div class="space-y-4">
-            <h3 class="text-base font-bold" data-i18n="pairTitle">Подключение смартфона</h3>
-
-            <!-- PIN Display -->
-            <div class="p-4 rounded-2xl bg-slate-100/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 text-center">
-              <p class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold mb-1" data-i18n="pinLabel">PIN-код сессии</p>
-              <p id="session-pin" class="text-3xl font-extrabold font-mono tracking-[0.25em] text-sky-600 dark:text-sky-400">482 910</p>
-              <button onclick="regeneratePin()" class="mt-2 text-xs text-indigo-500 hover:underline font-medium" data-i18n="regenPin">Сгенерировать новый PIN</button>
-            </div>
-
-            <!-- Simulated QR Card -->
-            <div class="p-4 rounded-2xl bg-white flex flex-col items-center justify-center shadow-inner border border-slate-200">
-              <div class="w-32 h-32 grid grid-cols-7 grid-rows-7 gap-1 p-1">
-                <div class="bg-slate-900 rounded-sm col-span-2 row-span-2"></div>
-                <div class="bg-transparent"></div>
-                <div class="bg-slate-900 rounded-sm"></div>
-                <div class="bg-transparent"></div>
-                <div class="bg-slate-900 rounded-sm col-span-2 row-span-2"></div>
-                <div class="bg-slate-900 rounded-sm"></div>
-                <div class="bg-slate-900 rounded-sm"></div>
-                <div class="bg-transparent"></div>
-                <div class="bg-slate-900 rounded-sm col-span-2"></div>
-                <div class="bg-slate-900 rounded-sm"></div>
-                <div class="bg-transparent"></div>
-                <div class="bg-slate-900 rounded-sm"></div>
-                <div class="bg-slate-900 rounded-sm col-span-2"></div>
-                <div class="bg-transparent"></div>
-                <div class="bg-slate-900 rounded-sm"></div>
-                <div class="bg-transparent"></div>
-                <div class="bg-slate-900 rounded-sm col-span-2 row-span-2"></div>
-                <div class="bg-transparent"></div>
-                <div class="bg-slate-900 rounded-sm col-span-2"></div>
-                <div class="bg-slate-900 rounded-sm"></div>
-                <div class="bg-slate-900 rounded-sm"></div>
-              </div>
-              <span class="text-[10px] font-mono text-slate-600 mt-1" data-i18n="qrHint">Сканируй с телефона (Demo QR)</span>
-            </div>
-          </div>
-
-          <button onclick="toggleRemoteConnection()" id="btn-connect" class="btn-fluent w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-sm font-bold shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-            <span data-i18n="connectBtn">Подключить экран</span>
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <footer class="mt-8 text-center text-xs text-slate-500 dark:text-slate-500 pb-4">
-      <span data-i18n="footerNote">WinClean Root v3.0 • Интерактивный интерфейс (демо-симуляция очистки в браузере)</span>
-    </footer>
-  </div>
-
-  <script>
-    // ==================== STATE ====================
-    let currentLang = 'ru';
-    let currentCategory = 'all';
-    let totalFreedMB = 0;
-    let healthScore = 72;
-    let isRemoteConnected = false;
-    const cleanedIds = new Set();
-
-    // ==================== I18N ====================
-    const i18n = {
-      ru: {
-        subtitle: 'Очистка Windows в один клик с анимацией и удалённый экран ПК с телефона',
-        cleanAllBtn: 'Очистить ВСЁ',
-        statFreed: 'Освобождено всего',
-        statHealth: 'Здоровье системы',
-        statLastScan: 'Последняя очистка',
-        tabCleanup: 'Центр очистки',
-        tabRemote: 'Экран ПК с телефона',
-        btnClean: 'Очистить',
-        btnCleaning: 'Сканирование...',
-        btnClearing: 'Очистка...',
-        btnDone: 'Успешно очищено!',
-        modulesWord: 'модулей',
-        remoteTitle: 'Экран ПК в реальном времени',
-        statusOffline: 'Отключено — нажми «Подключиться»',
-        statusOnline: 'Подключено • Защищённый канал активен',
-        btnExtension: 'Расширение',
-        monitorWaiting: 'Ожидание подключения смартфона...',
-        monitorHint: 'Введите PIN справа или нажмите «Подключить экран»',
-        pairTitle: 'Подключение смартфона',
-        pinLabel: 'PIN-код сессии',
-        regenPin: 'Сгенерировать новый PIN',
-        qrHint: 'Сканируй с телефона (Demo QR)',
-        connectBtn: 'Подключить экран',
-        disconnectBtn: 'Отключить экран',
-        actMute: 'Звук',
-        actShot: 'Скриншот',
-        actTask: 'Диспетчер',
-        actLock: 'Блокировка',
-        modalTitle: 'Расширение для просмотра экрана с телефона',
-        modalSub: 'Реальное подключение за 1 минуту',
-        extStep1: '1. Chrome Remote Desktop (Расширение браузера)',
-        extStep1Desc: 'Установи расширение на ПК, задай PIN-код и открой приложение на телефоне (Android / iOS) — экран ПК появится мгновенно.',
-        extStep2: '2. RustDesk (Без аккаунтов и рекламы)',
-        extStep2Desc: 'Лёгкая open-source программа для ПК и смартфона. Вводишь ID и одноразовый пароль — получаешь 60 FPS экран ПК прямо в руке.',
-        extStep3: '3. Синхронизация с этим интерфейсом',
-        extStep3Desc: 'Просто открой WinClean Root на ПК во время сеанса — все кнопки очистки и монитор будут удобно доступны прямо с экрана телефона.',
-        modalGotIt: 'Понятно, закрыть',
-        footerNote: 'WinClean Root v3.0 • Интерактивный интерфейс (демо-симуляция очистки в браузере)',
-        cats: {
-          all: 'Все',
-          temp: 'Временные',
-          system: 'Система и ядро',
-          browsers: 'Браузеры',
-          games: 'Игры и эмуляторы',
-          network: 'Сеть',
-          registry: 'Реестр и RAM'
+    <!-- === WEBVIEW2 INTEGRATION START === -->
+    <script>
+        const isWebView2 = typeof window.chrome !== 'undefined' && typeof window.chrome.webview !== 'undefined';
+        if (isWebView2) {
+            console.log("WinClean Root: WebView2 Mode Active");
+            window.chrome.webview.addEventListener('message', (event) => {
+                const msg = event.data;
+                if (msg.type === 'AGENT_STATUS') { agentOnline = msg.online; renderAll(); }
+            });
+            window.sendToNative = function (action, payload = {}) {
+                try { window.chrome.webview.postMessage(JSON.stringify({ action, ...payload })); }
+                catch (e) { console.error("WebView2 Error:", e); }
+            };
+            setTimeout(() => window.sendToNative('UI_READY'), 1000);
         }
-      },
-      ua: {
-        subtitle: 'Очищення Windows в один клік з анімацією та віддалений екран ПК з телефона',
-        cleanAllBtn: 'Очистити ВСЕ',
-        statFreed: 'Звільнено всього',
-        statHealth: "Здоров'я системи",
-        statLastScan: 'Останнє очищення',
-        tabCleanup: 'Центр очищення',
-        tabRemote: 'Екран ПК з телефона',
-        btnClean: 'Очистити',
-        btnCleaning: 'Сканування...',
-        btnClearing: 'Очищення...',
-        btnDone: 'Успішно очищено!',
-        modulesWord: 'модулів',
-        remoteTitle: 'Екран ПК у реальному часі',
-        statusOffline: 'Відключено — натисни «Підключити»',
-        statusOnline: 'Підключено • Захищений канал активний',
-        btnExtension: 'Розширення',
-        monitorWaiting: 'Очікування підключення смартфона...',
-        monitorHint: 'Введіть PIN праворуч або натисніть «Підключити екран»',
-        pairTitle: 'Підключення смартфона',
-        pinLabel: 'PIN-код сесії',
-        regenPin: 'Згенерувати новий PIN',
-        qrHint: 'Скануй з телефона (Demo QR)',
-        connectBtn: 'Підключити екран',
-        disconnectBtn: 'Відключити екран',
-        actMute: 'Звук',
-        actShot: 'Скріншот',
-        actTask: 'Диспетчер',
-        actLock: 'Блокування',
-        modalTitle: 'Розширення для перегляду екрана з телефона',
-        modalSub: 'Реальне підключення за 1 хвилину',
-        extStep1: '1. Chrome Remote Desktop (Розширення браузера)',
-        extStep1Desc: 'Встанови розширення на ПК, задай PIN-код і відкрий додаток на телефоні (Android / iOS) — екран ПК з’явиться миттєво.',
-        extStep2: '2. RustDesk (Без акаунтів і реклами)',
-        extStep2Desc: 'Легка open-source програма для ПК та смартфона. Вводиш ID і одноразовий пароль — отримуєш 60 FPS екран ПК прямо в руці.',
-        extStep3: '3. Синхронізація з цим інтерфейсом',
-        extStep3Desc: 'Просто відкрий WinClean Root на ПК під час сеансу — усі кнопки очищення та монітор будуть зручно доступні прямо з екрана телефона.',
-        modalGotIt: 'Зрозуміло, закрити',
-        footerNote: 'WinClean Root v3.0 • Інтерактивний інтерфейс (демо-симуляція очищення в браузері)',
-        cats: {
-          all: 'Усі',
-          temp: 'Тимчасові',
-          system: 'Система та ядро',
-          browsers: 'Браузери',
-          games: 'Ігри та емулятори',
-          network: 'Мережа',
-          registry: 'Реєстр і RAM'
+    </script>
+    <!-- === WEBVIEW2 INTEGRATION END === -->
+
+    <script>
+        const AGENT_URL = "http://127.0.0.1:8765";
+        const TOKEN_KEY = "wcr_agent_token";
+        const KEYS = { prefs: "wcr_fluent_v3_prefs", audit: "wcr_fluent_v3_audit", excl: "wcr_fluent_v3_excl" };
+        const runningModules = new Set();
+
+        function getToken() { return sessionStorage.getItem(TOKEN_KEY) || ""; }
+        function setToken(t) { sessionStorage.setItem(TOKEN_KEY, t || ""); }
+
+        async function agentPing() {
+            const c = new AbortController();
+            const tm = setTimeout(() => c.abort(), 1200);
+            try { const r = await fetch(AGENT_URL + "/health", { signal: c.signal }); return r.ok; }
+            catch { return false; }
+            finally { clearTimeout(tm); }
         }
-      }
-    };
 
-    // ==================== 20 CLEANING MODULES ====================
-    const modules = [
-      { id: 'user_temp', cat: 'temp', mb: 1420, icon: '🧹', title: { ru: 'Временные файлы (%TEMP%)', ua: 'Тимчасові файли (%TEMP%)' }, desc: { ru: 'Остатки распаковок, установщиков и кэш приложений.', ua: 'Залишки розпакувань, інсталяторів та кеш програм.' } },
-      { id: 'win_temp', cat: 'temp', mb: 680, icon: '🗂️', title: { ru: 'Системный Temp Windows', ua: 'Системний Temp Windows' }, desc: { ru: 'Фоновые временные файлы системных служб.', ua: 'Фонові тимчасові файли системних служб.' } },
-      { id: 'recycle', cat: 'temp', mb: 2150, icon: '🗑️', title: { ru: 'Корзина всех дисков', ua: 'Кошик усіх дисків' }, desc: { ru: 'Полное удаление файлов из Корзины.', ua: 'Повне видалення файлів із Кошика.' } },
-      { id: 'thumb', cat: 'temp', mb: 340, icon: '🖼️', title: { ru: 'Кэш эскизов и иконок', ua: 'Кеш ескізів та іконок' }, desc: { ru: 'Пересборка thumbcache и устранение битых превью.', ua: 'Перезбірка thumbcache та усунення битих прев’ю.' } },
-      { id: 'prefetch', cat: 'system', mb: 190, icon: '⚡', title: { ru: 'Кэш Prefetch', ua: 'Кеш Prefetch' }, desc: { ru: 'Очистка старых профилей запуска программ.', ua: 'Очищення старих профілів запуску програм.' } },
-      { id: 'winsxs', cat: 'system', mb: 3840, icon: '🧱', title: { ru: 'Хранилище WinSxS (DISM)', ua: 'Сховище WinSxS (DISM)' }, desc: { ru: 'Удаление устаревших компонентов обновлений.', ua: 'Видалення застарілих компонентів оновлень.' } },
-      { id: 'wu_cache', cat: 'system', mb: 1950, icon: '🔄', title: { ru: 'Кэш обновлений Windows', ua: 'Кеш оновлень Windows' }, desc: { ru: 'Очистка папки SoftwareDistribution.', ua: 'Очищення папки SoftwareDistribution.' } },
-      { id: 'crash_dumps', cat: 'system', mb: 520, icon: '📋', title: { ru: 'Дампы сбоев и логи', ua: 'Дампи збоїв та логи' }, desc: { ru: 'Удаление Minidump, Memory.dmp и WER-отчётов.', ua: 'Видалення Minidump, Memory.dmp та WER-звітів.' } },
-      { id: 'delivery_opt', cat: 'system', mb: 890, icon: '📦', title: { ru: 'Кэш оптимизации доставки', ua: 'Кеш оптимізації доставки' }, desc: { ru: 'Файлы раздачи обновлений P2P.', ua: 'Файли роздачі оновлень P2P.' } },
-      { id: 'chrome', cat: 'browsers', mb: 960, icon: '🌐', title: { ru: 'Кэш Google Chrome', ua: 'Кеш Google Chrome' }, desc: { ru: 'Медиакэш, скрипты и временные картинки сайтов.', ua: 'Медіакеш, скрипти та тимчасові картинки сайтів.' } },
-      { id: 'edge', cat: 'browsers', mb: 470, icon: '🧭', title: { ru: 'Кэш Microsoft Edge', ua: 'Кеш Microsoft Edge' }, desc: { ru: 'Очистка кэша вкладок и фоновых сервисов.', ua: 'Очищення кешу вкладок і фонових сервісів.' } },
-      { id: 'firefox', cat: 'browsers', mb: 410, icon: '🦊', title: { ru: 'Кэш Mozilla Firefox', ua: 'Кеш Mozilla Firefox' }, desc: { ru: 'Удаление кэша страниц и устаревших сессий.', ua: 'Видалення кешу сторінок та застарілих сесій.' } },
-      { id: 'discord_tg', cat: 'browsers', mb: 730, icon: '💬', title: { ru: 'Кэш Discord и Telegram', ua: 'Кеш Discord і Telegram' }, desc: { ru: 'Старые стикеры, видео и голосовые превью.', ua: 'Старі стікери, відео та голосові прев’ю.' } },
-      { id: 'shaders', cat: 'games', mb: 1640, icon: '🎮', title: { ru: 'Кэш шейдеров DirectX / GPU', ua: 'Кеш шейдерів DirectX / GPU' }, desc: { ru: 'Очистка D3DSCache, NVIDIA и AMD кэша.', ua: 'Очищення D3DSCache, NVIDIA та AMD кешу.' } },
-      { id: 'ldplayer', cat: 'games', mb: 2480, icon: '📱', title: { ru: 'Кэш LDPlayer 9', ua: 'Кеш LDPlayer 9' }, desc: { ru: 'Логи, временные APK и лишние образы.', ua: 'Логи, тимчасові APK та зайві образи.' } },
-      { id: 'bluestacks', cat: 'games', mb: 2100, icon: '🟦', title: { ru: 'Кэш BlueStacks', ua: 'Кеш BlueStacks' }, desc: { ru: 'Очистка логов, кэша лаунчера и установщиков.', ua: 'Очищення логів, кешу лаунчера та інсталяторів.' } },
-      { id: 'steam_cache', cat: 'games', mb: 820, icon: '🕹️', title: { ru: 'Кэш загрузок Steam / Epic', ua: 'Кеш завантажень Steam / Epic' }, desc: { ru: 'Недокачанные пакеты и веб-кэш магазинов.', ua: 'Недокачані пакети та веб-кеш магазинів.' } },
-      { id: 'dns', cat: 'network', mb: 45, icon: '🌍', title: { ru: 'Сброс DNS и кэша сети', ua: 'Скидання DNS та кешу мережі' }, desc: { ru: 'Обновление маршрутов и очистка ARP-таблиц.', ua: 'Оновлення маршрутів та очищення ARP-таблиць.' } },
-      { id: 'registry', cat: 'registry', mb: 120, icon: '🧩', title: { ru: 'Ошибки реестра и ярлыки', ua: 'Помилки реєстру та ярлики' }, desc: { ru: 'Очистка битых ключей удалённых программ.', ua: 'Очищення битих ключів видалених програм.' } },
-      { id: 'ram_boost', cat: 'registry', mb: 1180, icon: '🚀', title: { ru: 'Сброс кэша RAM (Standby)', ua: 'Скидання кешу RAM (Standby)' }, desc: { ru: 'Освобождение зарезервированной оперативной памяти.', ua: 'Звільнення зарезервованої оперативної пам’яті.' } }
-    ];
-
-    // ==================== PARTICLES CANVAS ====================
-    function initParticles() {
-      const canvas = document.getElementById('particles-canvas');
-      const ctx = canvas.getContext('2d');
-      let w = canvas.width = window.innerWidth;
-      let h = canvas.height = window.innerHeight;
-      const dots = Array.from({ length: 42 }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        r: Math.random() * 2 + 0.8,
-        vx: (Math.random() - 0.5) * 0.35,
-        vy: (Math.random() - 0.5) * 0.35,
-        a: Math.random() * 0.45 + 0.15
-      }));
-
-      window.addEventListener('resize', () => {
-        w = canvas.width = window.innerWidth;
-        h = canvas.height = window.innerHeight;
-      });
-
-      function loop() {
-        ctx.clearRect(0, 0, w, h);
-        const isDark = document.documentElement.classList.contains('dark');
-        dots.forEach(d => {
-          d.x += d.vx;
-          d.y += d.vy;
-          if (d.x < 0 || d.x > w) d.vx *= -1;
-          if (d.y < 0 || d.y > h) d.vy *= -1;
-          ctx.beginPath();
-          ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-          ctx.fillStyle = isDark ? `rgba(125, 211, 252, ${d.a})` : `rgba(14, 165, 233, ${d.a * 0.7})`;
-          ctx.fill();
-        });
-        requestAnimationFrame(loop);
-      }
-      loop();
-    }
-
-    // Ripple effect on fluent buttons
-    document.addEventListener('click', (e) => {
-      const btn = e.target.closest('.btn-fluent');
-      if (!btn || btn.disabled) return;
-      const rect = btn.getBoundingClientRect();
-      const dot = document.createElement('span');
-      dot.className = 'ripple-dot';
-      const size = Math.max(rect.width, rect.height);
-      dot.style.width = dot.style.height = size + 'px';
-      dot.style.left = (e.clientX - rect.left - size / 2) + 'px';
-      dot.style.top = (e.clientY - rect.top - size / 2) + 'px';
-      btn.appendChild(dot);
-      setTimeout(() => dot.remove(), 600);
-    });
-
-    // ==================== HELPERS ====================
-    function showToast(msg) {
-      const t = document.getElementById('toast');
-      document.getElementById('toast-msg').textContent = msg;
-      t.classList.remove('hidden', 'toast-show');
-      void t.offsetWidth;
-      t.classList.add('toast-show');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2400);
-    }
-
-    function updateStatsUI() {
-      document.getElementById('stat-freed-val').textContent = (totalFreedMB / 1024).toFixed(2);
-      document.getElementById('stat-health-val').textContent = Math.min(99, healthScore);
-      const now = new Date();
-      document.getElementById('stat-last-scan').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    }
-
-    function toggleTheme() {
-      document.documentElement.classList.toggle('dark');
-    }
-
-    function setLang(lang) {
-      currentLang = lang;
-      document.getElementById('lang-ru').className = lang === 'ru'
-        ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white transition'
-        : 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 transition';
-      document.getElementById('lang-ua').className = lang === 'ua'
-        ? 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white transition'
-        : 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 transition';
-
-      document.getElementById('ui-subtitle').textContent = i18n[lang].subtitle;
-      document.querySelectorAll('[data-i18n]').forEach(el => {
-        const key = el.getAttribute('data-i18n');
-        if (i18n[lang][key]) el.textContent = i18n[lang][key];
-      });
-
-      const connBtnSpan = document.querySelector('#btn-connect span');
-      if (connBtnSpan) connBtnSpan.textContent = isRemoteConnected ? i18n[lang].disconnectBtn : i18n[lang].connectBtn;
-
-      renderCategories();
-      renderCards();
-    }
-
-    function switchTab(tab) {
-      ['cleanup', 'remote'].forEach(t => {
-        document.getElementById('panel-' + t).classList.toggle('hidden', t !== tab);
-        document.getElementById('tab-' + t).classList.toggle('active', t === tab);
-      });
-    }
-
-    // ==================== CATEGORIES & CARDS ====================
-    function renderCategories() {
-      const container = document.getElementById('category-filters');
-      const cats = i18n[currentLang].cats;
-      container.innerHTML = Object.keys(cats).map(key => {
-        const active = key === currentCategory;
-        return `<button onclick="setCategory('${key}')" class="btn-fluent px-3.5 py-1.5 rounded-xl text-xs font-semibold transition ${
-          active
-            ? 'bg-gradient-to-r from-sky-500 to-indigo-500 text-white shadow-md shadow-sky-500/20'
-            : 'bg-slate-200/70 dark:bg-slate-900/70 text-slate-700 dark:text-slate-300 border border-slate-300/40 dark:border-slate-700/60'
-        }">${cats[key]}</button>`;
-      }).join('');
-    }
-
-    function setCategory(cat) {
-      currentCategory = cat;
-      renderCategories();
-      renderCards();
-    }
-
-    function formatSize(mb) {
-      return mb >= 1024 ? `${(mb / 1024).toFixed(2)} GB` : `${mb} MB`;
-    }
-
-    function renderCards() {
-      const grid = document.getElementById('cleanup-grid');
-      const list = modules.filter(m => currentCategory === 'all' || m.cat === currentCategory);
-      document.getElementById('modules-counter').textContent = `${list.length} ${i18n[currentLang].modulesWord}`;
-
-      grid.innerHTML = list.map(m => {
-        const done = cleanedIds.has(m.id);
-        return `
-          <div id="card-${m.id}" class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
-            <div>
-              <div class="flex items-start justify-between gap-3 mb-2">
-                <div class="flex items-center gap-2.5">
-                  <span class="w-10 h-10 rounded-xl bg-sky-500/15 flex items-center justify-center text-lg shrink-0">${m.icon}</span>
-                  <div>
-                    <h3 class="text-sm font-bold leading-snug">${m.title[currentLang]}</h3>
-                    <span class="text-[11px] font-mono text-sky-600 dark:text-sky-400">~${formatSize(m.mb)}</span>
-                  </div>
-                </div>
-                <span id="badge-${m.id}" class="${done ? 'inline-flex' : 'hidden'} text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30 shrink-0">✓ OK</span>
-              </div>
-              <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">${m.desc[currentLang]}</p>
-            </div>
-
-            <div class="space-y-2.5">
-              <!-- Animated Progress Bar -->
-              <div id="prog-wrap-${m.id}" class="${done ? 'block' : 'hidden'} space-y-1">
-                <div class="flex items-center justify-between text-[11px] font-mono">
-                  <span id="prog-label-${m.id}" class="${done ? 'text-emerald-500' : 'text-sky-400'}">${done ? i18n[currentLang].btnDone : i18n[currentLang].btnCleaning}</span>
-                  <span id="prog-pct-${m.id}" class="text-slate-400">${done ? '100%' : '0%'}</span>
-                </div>
-                <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-                  <div id="prog-bar-${m.id}" class="h-full rounded-full ${done ? 'bg-emerald-500 w-full' : 'progress-bar-animated w-0'} transition-all duration-150"></div>
-                </div>
-              </div>
-
-              <!-- Action Button -->
-              <button onclick="runClean('${m.id}')" id="btn-${m.id}" ${done ? 'disabled' : ''} class="btn-fluent w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition ${
-                done
-                  ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30 cursor-default'
-                  : 'bg-gradient-to-r from-sky-500/90 to-indigo-600/90 hover:from-sky-500 hover:to-indigo-500 text-white shadow-md shadow-sky-500/20'
-              }">
-                <span id="btn-text-${m.id}">${done ? '✓ ' + i18n[currentLang].btnDone : i18n[currentLang].btnClean}</span>
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function runClean(id, silent = false) {
-      return new Promise(resolve => {
-        const m = modules.find(x => x.id === id);
-        if (!m || cleanedIds.has(id)) return resolve();
-
-        const btn = document.getElementById('btn-' + id);
-        const btnText = document.getElementById('btn-text-' + id);
-        const wrap = document.getElementById('prog-wrap-' + id);
-        const bar = document.getElementById('prog-bar-' + id);
-        const label = document.getElementById('prog-label-' + id);
-        const pct = document.getElementById('prog-pct-' + id);
-        const badge = document.getElementById('badge-' + id);
-
-        if (btn) btn.disabled = true;
-        if (wrap) wrap.classList.remove('hidden');
-        if (bar) {
-          bar.className = 'h-full rounded-full progress-bar-animated transition-all duration-150';
-          bar.style.width = '5%';
+        async function agentFetch(p, o = {}) {
+            const t = getToken();
+            if (!t) throw new Error("NO_TOKEN");
+            const c = new AbortController();
+            const tm = setTimeout(() => c.abort(), 60000);
+            try {
+                const r = await fetch(AGENT_URL + p, { ...o, signal: c.signal, headers: { Authorization: "Bearer " + t, ...(o.body ? { "Content-Type": "application/json" } : {}), ...(o.headers || {}) } });
+                if (r.status === 401) throw new Error("UNAUTHORIZED");
+                if (!r.ok) throw new Error("HTTP " + r.status);
+                return await r.json();
+            } finally { clearTimeout(tm); }
         }
-        if (btnText) btnText.textContent = i18n[currentLang].btnCleaning;
-        if (label) label.textContent = i18n[currentLang].btnCleaning;
 
-        let progress = 0;
-        const step = () => {
-          progress += Math.floor(Math.random() * 22) + 14;
-          if (progress >= 100) {
-            progress = 100;
-            if (bar) {
-              bar.style.width = '100%';
-              bar.className = 'h-full rounded-full bg-emerald-500 transition-all duration-300';
+        // Генерация фонов (6 canvas + 94 CSS градиента)
+        const BACKGROUNDS = (() => {
+            const base = [
+                { id: "matrix_mono", name: "Матрица (монохром)", type: "canvas", mode: "matrix" },
+                { id: "stars_mono", name: "Звёзды (монохром)", type: "canvas", mode: "stars" },
+                { id: "cube_3d", name: "3D Куб (каркас)", type: "canvas", mode: "cube3d" },
+                { id: "tesseract_4d", name: "4D Тессеракт (каркас)", type: "canvas", mode: "tesseract4d" },
+                { id: "lattice_5d", name: "5D Гиперрешётка (каркас)", type: "canvas", mode: "lattice5d" },
+                { id: "pulse_mono", name: "Волны (монохром)", type: "canvas", mode: "pulse" }
+            ];
+            const presets = [];
+            for (let i = 1; i <= 94; i++) {
+                const angle = (i * 37) % 360;
+                const hue = 220 + (i % 40);
+                const l1 = 6 + (i % 12);
+                const l2 = 2 + (i % 8);
+                presets.push({
+                    id: `mono_${i}`,
+                    name: `Глубина #${i}`,
+                    type: "css",
+                    css: `linear-gradient(${angle}deg, hsl(${hue} 25% ${l1}%) 0%, hsl(${hue + 10} 30% ${l2}%) 60%, #050814 100%)`
+                });
             }
-            if (pct) pct.textContent = '100%';
-            if (label) {
-              label.textContent = `${i18n[currentLang].btnDone} (+${formatSize(m.mb)})`;
-              label.className = 'text-emerald-500 font-semibold';
-            }
-            if (btn) {
-              btn.className = 'btn-fluent w-full py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-2 bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30 cursor-default';
-            }
-            if (btnText) btnText.textContent = '✓ ' + i18n[currentLang].btnDone;
-            if (badge) badge.classList.remove('hidden');
+            return base.concat(presets);
+        })();
 
-            cleanedIds.add(id);
-            totalFreedMB += m.mb;
-            healthScore = Math.min(99, healthScore + 2);
-            updateStatsUI();
+        const ACCENTS = [{ a: "#7c3aed", b: "#6366f1" }, { a: "#94a3b8", b: "#475569" }, { a: "#06b6d4", b: "#2563eb" }, { a: "#10b981", b: "#059669" }, { a: "#f59e0b", b: "#ea580c" }];
 
-            if (!silent) showToast(`${m.title[currentLang]} — ${i18n[currentLang].btnDone} (+${formatSize(m.mb)})`);
-            return resolve();
-          }
-          if (progress > 45 && label) label.textContent = i18n[currentLang].btnClearing;
-          if (progress > 45 && btnText) btnText.textContent = i18n[currentLang].btnClearing;
-          if (bar) bar.style.width = progress + '%';
-          if (pct) pct.textContent = progress + '%';
-          setTimeout(step, 140);
+        const TABS = [
+            { id: "scan", ru: "Умное сканирование", ua: "Розумне сканування" },
+            { id: "startup", ru: "Автозагрузка", ua: "Автозавантаження" },
+            { id: "disk", ru: "Анализ дисков", ua: "Аналіз дисків" },
+            { id: "hardware", ru: "Мониторинг ПК", ua: "Моніторинг ПК" },
+            { id: "restore", ru: "Восстановление", ua: "Відновлення" },
+            { id: "software", ru: "Программы", ua: "Програми" }
+        ];
+
+        const MODULES = [
+            { id: "temp_user", cat: "temp", risk: false, gb: 1.19, paths: ["%TEMP%\\AppCache", "%TEMP%\\SetupLogs"], ru: ["Временные файлы (%TEMP%)", "Остатки распаковок, кэш приложений и папки VS."], ua: ["Тимчасові файли (%TEMP%)", "Залишки розпакувань, кеш програм та папки VS."] },
+            { id: "temp_sys", cat: "temp", risk: false, gb: 0.62, paths: ["C:\\Windows\\Temp\\Logs"], ru: ["Системный Temp", "Фоновые временные файлы служб."], ua: ["Системний Temp", "Фонові тимчасові файли служб."] },
+            { id: "browsers", cat: "browsers", risk: false, gb: 1.44, paths: ["%LOCALAPPDATA%\\Browser\\Cache"], ru: ["Кэш браузеров", "Временные медиафайлы и скрипты."], ua: ["Кеш браузерів", "Тимчасові медіафайли та скрипти."] },
+            { id: "shaders", cat: "games", risk: false, gb: 1.18, paths: ["%LOCALAPPDATA%\\D3DSCache"], ru: ["Кэш шейдеров GPU", "Временный кэш компиляции графики."], ua: ["Кеш шейдерів GPU", "Тимчасовий кеш компіляції графіки."] },
+            { id: "logs", cat: "temp", risk: false, gb: 0.34, paths: ["C:\\ProgramData\\Logs\\Diagnostics"], ru: ["Журналы диагностики", "Устаревшие отчёты ошибок и трассировки."], ua: ["Журнали діагностики", "Застарілі звіти помилок і трасування."] },
+            { id: "wu", cat: "system", risk: true, gb: 1.90, paths: ["C:\\Windows\\SoftwareDistribution\\Download"], ru: ["Кэш обновлений Windows", "Файлы скачанных пакетов обновлений."], ua: ["Кеш оновлень Windows", "Файли завантажених пакетів оновлень."] },
+            { id: "winsxs", cat: "system", risk: true, gb: 3.75, paths: ["C:\\Windows\\WinSxS\\Backup"], ru: ["Резервные компоненты", "Требует подтверждения перед удалением."], ua: ["Резервні компоненти", "Потребує підтвердження перед видаленням."] },
+            { id: "prefetch", cat: "temp", risk: false, gb: 0.2, paths: ["C:\\Windows\\Prefetch"], ru: ["Кэш Prefetch", "Кэш предзагрузки программ."], ua: ["Кеш Prefetch", "Кеш попереднього завантаження програм."] },
+            { id: "wer", cat: "temp", risk: false, gb: 0.5, paths: ["C:\\ProgramData\\Microsoft\\Windows\\WER", "%LOCALAPPDATA%\\Microsoft\\Windows\\WER"], ru: ["Отчёты WER", "Отчёты об ошибках Windows."], ua: ["Звіти WER", "Звіти про помилки Windows."] },
+            { id: "thumbcache", cat: "temp", risk: false, gb: 0.3, paths: ["%LOCALAPPDATA%\\Microsoft\\Windows\\Explorer"], ru: ["Кэш эскизов", "Кэш миниатюр и иконок Проводника."], ua: ["Кеш ескізів", "Кеш мініатюр та іконок Провідника."] },
+            { id: "inetcache", cat: "temp", risk: false, gb: 0.2, paths: ["%LOCALAPPDATA%\\Microsoft\\Windows\\INetCache"], ru: ["Кэш INetCache", "Кэш Internet Explorer / WinINet."], ua: ["Кеш INetCache", "Кеш Internet Explorer / WinINet."] },
+            { id: "windows_logs", cat: "system", risk: false, gb: 0.4, paths: ["C:\\Windows\\Logs\\CBS", "C:\\Windows\\Logs\\DISM", "C:\\Windows\\Logs\\WindowsUpdate"], ru: ["Логи Windows", "Логи CBS, DISM, WindowsUpdate."], ua: ["Логи Windows", "Логи CBS, DISM, WindowsUpdate."] },
+            { id: "delivery_opt", cat: "system", risk: false, gb: 1.0, paths: ["C:\\Windows\\SoftwareDistribution\\DeliveryOptimization"], ru: ["Кэш Delivery Optimization", "P2P-кэш обновлений."], ua: ["Кеш Delivery Optimization", "P2P-кеш оновлень."] },
+            { id: "wu_deep", cat: "system", risk: true, gb: 1.5, paths: ["C:\\Windows\\SoftwareDistribution"], ru: ["Глубокая очистка обновлений", "Останавливает службы и удаляет SoftwareDistribution."], ua: ["Глибоке очищення оновлень", "Зупиняє служби та видаляє SoftwareDistribution."] },
+            { id: "hibernation", cat: "system", risk: true, gb: 8.0, paths: [], ru: ["Отключить гибернацию", "Освобождает hiberfil.sys (~RAM)."], ua: ["Вимкнути гібернацію", "Звільняє hiberfil.sys (~RAM)."] },
+            { id: "winsxs_dism", cat: "system", risk: true, gb: 3.0, paths: [], ru: ["DISM StartComponentCleanup", "Удаляет старые компоненты WinSxS."], ua: ["DISM StartComponentCleanup", "Видаляє старі компоненти WinSxS."] }
+        ];
+
+        const I18N = {
+            ru: {
+                banner: "РЕЖИМ ДЕМО: без локального агента 127.0.0.1:8765 показатели ОС не читаются.",
+                agentOff: "Агент: не в сети", agentOn: "Агент: подключён", headerSub: "Обслуживание и оптимизация Windows 11", settings: "Настройки", headerScan: "Быстрый скан",
+                kpiMode: "Режим", kpiModeDemo: "Демо", kpiModeReal: "Агент", kpiFreed: "Очищено", kpiProg: "Прогресс", kpiLast: "Последний запуск",
+                scanTitle: "Умное сканирование", scanSub: "Диагностика временных файлов и кэша.", showAll62: "Показать все профили", showCore7: "Только базовые", shownCount: (s, t) => `Показано: ${s} / ${t}`,
+                runScan: "Запустить скан", cleanSafe: "Очистить безопасное", scanReady: "Готово к проверке", scanRunning: "Проверка модулей...", scanDone: "Проверка завершена",
+                search: "Поиск модуля...", dryRunBtn: "Предпросмотр", cleanBtn: "Очистить", running: "Выполняется...",
+                startupTitle: "Управление автозагрузкой", enable: "Включить", disable: "Отключить",
+                diskTitle: "Анализ дисков", hwTitle: "Мониторинг ПК", checkAgent: "Проверить агент", hwOff: "Нет данных без агента", hwOn: "Подключено к агенту",
+                restoreTitle: "Точки восстановления", createRp: "Создать точку", softTitle: "Установленные программы", removeBtn: "Удалить",
+                exclTitle: "Исключения", addExcl: "Добавить",
+                auditTitle: "Журнал аудита", copyPs: "Копировать PowerShell", exportJson: "Экспорт JSON", exportCsv: "Экспорт CSV", exportTxt: "Экспорт TXT", clearLog: "Очистить лог",
+                drawerTitle: "Настройки", liquidGlass: "Жидкое стекло", blurLbl: "Сила размытия", gpuEcon: "Экономия GPU", compact: "Компактный режим",
+                bgLbl: "Фоны (100 вариантов)", bgSearch: "Поиск фона...", uploadLbl: "Свой фон (до 4 МБ)", accentLbl: "Акцентная палитра", resetTheme: "Сбросить оформление",
+                confirmTitle: "Подтвердите действие", confirmRisk: "Операция затрагивает системные компоненты. Продолжить?", dryRunTitle: "Предпросмотр", cancel: "Отмена", ok: "Продолжить",
+                cats: { all: "Все", temp: "Временные", browsers: "Браузеры", games: "Игры", system: "Система" },
+                chooseFile: "Выбрать файл"
+            },
+            ua: {
+                banner: "РЕЖИМ ДЕМО: без локального агента 127.0.0.1:8765 показники ОС не зчитуються.",
+                agentOff: "Агент: офлайн", agentOn: "Агент: підключено", headerSub: "Обслуговування та оптимізація Windows 11", settings: "Налаштування", headerScan: "Швидкий скан",
+                kpiMode: "Режим", kpiModeDemo: "Демо", kpiModeReal: "Агент", kpiFreed: "Очищено", kpiProg: "Прогрес", kpiLast: "Останній запуск",
+                scanTitle: "Розумне сканування", scanSub: "Діагностика тимчасових файлів і кешу.", showAll62: "Показати всі профілі", showCore7: "Лише базові", shownCount: (s, t) => `Показано: ${s} / ${t}`,
+                runScan: "Запустити скан", cleanSafe: "Очистити безпечне", scanReady: "Готово до перевірки", scanRunning: "Перевірка модулів...", scanDone: "Перевірку завершено",
+                search: "Пошук модуля...", dryRunBtn: "Перегляд", cleanBtn: "Очистити", running: "Виконується...",
+                startupTitle: "Керування автозавантаженням", enable: "Увімкнути", disable: "Вимкнути",
+                diskTitle: "Аналіз дисків", hwTitle: "Моніторинг ПК", checkAgent: "Перевірити агент", hwOff: "Немає даних без агента", hwOn: "Підключено до агента",
+                restoreTitle: "Точки відновлення", createRp: "Створити точку", softTitle: "Встановлені програми", removeBtn: "Видалити",
+                exclTitle: "Винятки", addExcl: "Додати",
+                auditTitle: "Журнал аудиту", copyPs: "Копіювати PowerShell", exportJson: "Експорт JSON", exportCsv: "Експорт CSV", exportTxt: "Експорт TXT", clearLog: "Очистити лог",
+                drawerTitle: "Налаштування", liquidGlass: "Рідке скло", blurLbl: "Сила розмиття", gpuEcon: "Економія GPU", compact: "Компактний режим",
+                bgLbl: "Фони (100 варіантів)", bgSearch: "Пошук фону...", uploadLbl: "Власний фон (до 4 МБ)", accentLbl: "Акцентна палітра", resetTheme: "Скинути оформлення",
+                confirmTitle: "Підтвердіть дію", confirmRisk: "Операція зачіпає системні компоненти. Продовжити?", dryRunTitle: "Попередній перегляд", cancel: "Скасувати", ok: "Продовжити",
+                cats: { all: "Усі", temp: "Тимчасові", browsers: "Браузери", games: "Ігри", system: "Система" },
+                chooseFile: "Вибрати файл"
+            }
         };
-        setTimeout(step, 100);
-      });
-    }
 
-    async function cleanAllModules() {
-      const pending = modules.filter(m => !cleanedIds.has(m.id));
-      if (!pending.length) {
-        showToast(i18n[currentLang].btnDone);
-        return;
-      }
-      const allBtn = document.getElementById('btn-clean-all');
-      allBtn.disabled = true;
-      for (const m of pending) {
-        await runClean(m.id, true);
-      }
-      allBtn.disabled = false;
-      showToast(`${i18n[currentLang].btnDone} (${formatSize(totalFreedMB)})`);
-    }
+        const DEFAULT_PREFS = { lang: "ru", section: "scan", cat: "all", bg: "cube_3d", accent: 0, liquidGlass: true, blur: 26, noGlass: false, compact: false, gaming: false, showAllProfiles: false };
 
-    // ==================== REMOTE SCREEN ====================
-    function regeneratePin() {
-      const p1 = Math.floor(100 + Math.random() * 900);
-      const p2 = Math.floor(100 + Math.random() * 900);
-      document.getElementById('session-pin').textContent = `${p1} ${p2}`;
-      showToast(`PIN: ${p1} ${p2}`);
-    }
+        function readJson(k, f) { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v ?? f; } catch { return f; } }
+        function writeJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } }
 
-    function toggleRemoteConnection() {
-      isRemoteConnected = !isRemoteConnected;
-      const dot = document.getElementById('conn-dot');
-      const status = document.getElementById('conn-status-text');
-      const off = document.getElementById('monitor-offline');
-      const on = document.getElementById('monitor-online');
-      const btn = document.getElementById('btn-connect');
-      const btnSpan = btn.querySelector('span');
+        let prefs = { ...DEFAULT_PREFS, ...readJson(KEYS.prefs, {}) };
+        let exclusions = Array.isArray(readJson(KEYS.excl, [])) ? readJson(KEYS.excl, []) : [];
+        let audit = Array.isArray(readJson(KEYS.audit, [])) ? readJson(KEYS.audit, []) : [];
+        let restorePoints = [];
+        let freedGb = 0, lastRun = "—", searchText = "", bgSearchText = "", agentOnline = false, customBlobUrl = "", rafId = null, toastTimer = null, pendingModalOk = null;
 
-      if (isRemoteConnected) {
-        dot.className = 'w-3 h-3 rounded-full bg-emerald-400 animate-pulse shadow-md shadow-emerald-400/50';
-        status.textContent = i18n[currentLang].statusOnline;
-        off.classList.add('hidden');
-        on.classList.remove('hidden');
-        on.classList.add('flex');
-        btn.className = 'btn-fluent w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-red-600 text-white text-sm font-bold shadow-lg shadow-rose-500/25 flex items-center justify-center gap-2';
-        btnSpan.textContent = i18n[currentLang].disconnectBtn;
-        updateMetrics();
-        showToast(i18n[currentLang].statusOnline);
-      } else {
-        dot.className = 'w-3 h-3 rounded-full bg-rose-500 shadow-sm';
-        status.textContent = i18n[currentLang].statusOffline;
-        on.classList.add('hidden');
-        on.classList.remove('flex');
-        off.classList.remove('hidden');
-        btn.className = 'btn-fluent w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-sm font-bold shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2';
-        btnSpan.textContent = i18n[currentLang].connectBtn;
-      }
-    }
+        function showToast(m) {
+            const el = document.getElementById("toast");
+            el.textContent = m;
+            el.classList.add("show");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+        }
 
-    function updateMetrics() {
-      const res = document.getElementById('res-select').value;
-      const fps = document.getElementById('fps-select').value;
-      const ping = Math.floor(11 + Math.random() * 9);
-      document.getElementById('live-metrics').textContent = `${res} • ${fps} FPS • ${ping} ms`;
-    }
+        function logEvent(m) {
+            const line = new Date().toLocaleTimeString() + " — " + m;
+            audit.unshift(line);
+            audit = audit.slice(0, 200);
+            writeJson(KEYS.audit, audit);
+            renderAudit();
+            if (getToken()) agentFetch("/audit", { method: "POST", body: JSON.stringify({ msg: line }) }).catch(() => { });
+        }
 
-    document.getElementById('res-select').addEventListener('change', updateMetrics);
-    document.getElementById('fps-select').addEventListener('change', updateMetrics);
+        function cryptoPin(d = 6) {
+            const out = []; const buf = new Uint32Array(1);
+            while (out.length < d) { crypto.getRandomValues(buf); if (buf[0] < 0xFFFFFFF6) out.push(String(buf[0] % 10)); }
+            return out.join("");
+        }
 
-    function remoteAction(action) {
-      if (!isRemoteConnected) {
-        showToast(i18n[currentLang].statusOffline);
-        return;
-      }
-      document.getElementById('monitor-action-log').textContent = `> Executed: ${action} (${new Date().toLocaleTimeString()})`;
-      showToast(`OK: ${action}`);
-    }
+        function openModal({ title, text, items = [], onOk = null, okOnly = false }) {
+            const t = I18N[prefs.lang];
+            document.getElementById("modalTitle").textContent = title;
+            document.getElementById("modalText").textContent = text;
+            const ul = document.getElementById("modalList");
+            ul.replaceChildren();
+            if (items.length) {
+                ul.classList.remove("hidden");
+                items.forEach(it => { const li = document.createElement("li"); li.textContent = it; ul.appendChild(li); });
+            } else ul.classList.add("hidden");
+            document.getElementById("modalCancel").textContent = t.cancel;
+            const okBtn = document.getElementById("modalOk");
+            okBtn.textContent = t.ok;
+            okBtn.classList.toggle("hidden", okOnly);
+            pendingModalOk = onOk;
+            document.getElementById("modalBackdrop").classList.add("open");
+        }
 
-    function openExtensionModal() {
-      const modal = document.getElementById('extension-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
+        function closeModal() { pendingModalOk = null; document.getElementById("modalBackdrop").classList.remove("open"); }
 
-    function closeExtensionModal() {
-      const modal = document.getElementById('extension-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
+        // --- ОПТИМИЗИРОВАННАЯ ГРАФИКА ---
+        function buildHypercube(dim) {
+            const count = 1 << dim; const verts = [];
+            for (let i = 0; i < count; i++) { const v = []; for (let d = 0; d < dim; d++) v.push(i & (1 << d) ? 1 : -1); verts.push(v); }
+            const edges = [];
+            for (let i = 0; i < count; i++) { for (let d = 0; d < dim; d++) { const j = i ^ (1 << d); if (i < j) edges.push([i, j]); } }
+            return { verts, edges };
+        }
 
-    // ==================== INIT ====================
-    initParticles();
-    setLang('ru');
-  </script>
+        function projectND(vec, t, fov = 3.2) {
+            const p = vec.slice();
+            const rot = (i, j, ang) => { const c = Math.cos(ang), s = Math.sin(ang); const a = p[i], b = p[j]; p[i] = a * c - b * s; p[j] = a * s + b * c; };
+            rot(0, 1, t * 0.65); rot(1, 2, t * 0.45);
+            if (p.length >= 4) { rot(0, 3, t * 0.8); rot(2, 3, t * 0.55); }
+            if (p.length >= 5) { rot(0, 4, t * 0.7); rot(1, 4, t * 0.5); }
+            for (let d = p.length - 1; d >= 3; d--) { const sc = fov / Math.max(1.2, fov - p[d]); for (let k = 0; k < d; k++) p[k] *= sc; }
+            const zSc = fov / Math.max(1.2, fov - p[2]);
+            return [p[0] * zSc, p[1] * zSc];
+        }
+
+        function stopCanvas() {
+            if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+            document.getElementById("bgCanvas").classList.remove("active");
+        }
+
+        function startCanvas(mode) {
+            if (document.hidden || prefs.noGlass) return;
+            const canvas = document.getElementById("bgCanvas");
+            const ctx = canvas.getContext("2d", { alpha: true });
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
+            canvas.width = Math.floor(window.innerWidth * dpr);
+            canvas.height = Math.floor(window.innerHeight * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            canvas.classList.add("active");
+
+            const cube = buildHypercube(3), tess = buildHypercube(4), lat5 = buildHypercube(5);
+            const cols = Math.max(12, Math.floor(window.innerWidth / 22));
+            const drops = Array.from({ length: cols }, () => Math.random() * 30);
+            const stars = Array.from({ length: 80 }, () => ({ x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight, r: Math.random() * 1.5 + 0.4, v: Math.random() * 0.45 + 0.15 }));
+
+            let lastFrame = 0;
+            const targetFPS = 35;
+            const interval = 1000 / targetFPS;
+
+            const tick = (now) => {
+                if (document.hidden) { rafId = null; return; }
+
+                const delta = now - lastFrame;
+                if (delta >= interval) {
+                    lastFrame = now - (delta % interval);
+                    const w = window.innerWidth, h = window.innerHeight, t = now * 0.001;
+
+                    ctx.fillStyle = "rgba(5,8,20,0.24)";
+                    ctx.fillRect(0, 0, w, h);
+
+                    if (mode === "matrix") {
+                        ctx.fillStyle = "rgba(226,232,240,0.72)"; ctx.font = "13px monospace";
+                        for (let i = 0; i < drops.length; i++) {
+                            ctx.fillText(String.fromCharCode(0x30A0 + ((i * 17 + Math.floor(now / 120)) % 64)), i * 22, drops[i] * 18);
+                            if (drops[i] * 18 > h && Math.random() > 0.96) drops[i] = 0;
+                            drops[i] += 0.65;
+                        }
+                    } else if (mode === "stars") {
+                        ctx.fillStyle = "rgba(241,245,249,0.85)";
+                        for (const s of stars) {
+                            ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+                            s.y += s.v; if (s.y > h) { s.y = 0; s.x = Math.random() * w; }
+                        }
+                    } else if (mode === "pulse") {
+                        ctx.strokeStyle = "rgba(203,213,225,0.22)";
+                        for (let r = 0; r < 6; r++) {
+                            const rad = ((t * 55 + r * 90) % Math.max(w, h) * 0.65);
+                            ctx.beginPath(); ctx.arc(w * 0.5, h * 0.5, rad, 0, Math.PI * 2); ctx.stroke();
+                        }
+                    } else {
+                        const shape = mode === "cube3d" ? cube : mode === "tesseract4d" ? tess : lat5;
+                        const scale = Math.min(w, h) * (mode === "cube3d" ? 0.22 : 0.16);
+                        const pts = shape.verts.map(v => { const [x, y] = projectND(v, t); return [w * 0.5 + x * scale, h * 0.5 + y * scale]; });
+                        ctx.strokeStyle = "rgba(226,232,240,0.34)"; ctx.lineWidth = 1.1;
+                        ctx.beginPath();
+                        for (const [i, j] of shape.edges) { ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[j][0], pts[j][1]); }
+                        ctx.stroke();
+                    }
+                }
+                rafId = requestAnimationFrame(tick);
+            };
+            rafId = requestAnimationFrame(tick);
+        }
+
+        function applyTheme() {
+            const acc = ACCENTS[prefs.accent] || ACCENTS[0];
+            document.documentElement.style.setProperty("--accent", acc.a);
+            document.documentElement.style.setProperty("--accent-2", acc.b);
+            document.documentElement.style.setProperty("--blur", prefs.noGlass ? "0px" : `${prefs.blur}px`);
+
+            document.body.classList.toggle("liquid-glass", Boolean(prefs.liquidGlass && !prefs.noGlass));
+            document.body.classList.toggle("no-glass", Boolean(prefs.noGlass));
+            document.body.classList.toggle("compact", Boolean(prefs.compact));
+
+            stopCanvas();
+            const layer = document.getElementById("bgLayer");
+
+            if (customBlobUrl) {
+                layer.style.background = `linear-gradient(rgba(5,8,20,0.65),rgba(5,8,20,0.82)),url("${customBlobUrl}") center/cover no-repeat`;
+            } else {
+                const bg = BACKGROUNDS.find(b => b.id === prefs.bg) || BACKGROUNDS[0];
+                if (bg.type === "canvas") {
+                    layer.style.background = "#050814";
+                    startCanvas(bg.mode);
+                } else {
+                    layer.style.background = bg.css;
+                }
+            }
+            writeJson(KEYS.prefs, prefs);
+            renderDrawer();
+        }
+
+        function setProgress(p, stage) {
+            document.getElementById("scanBar").style.width = `${p}%`;
+            document.getElementById("scanPct").textContent = `${p}%`;
+            document.getElementById("scanStage").textContent = stage;
+            document.getElementById("kpiProgVal").textContent = `${p}%`;
+        }
+
+        function isExcluded(path) {
+            const p = path.toLowerCase();
+            return exclusions.some(ex => ex && p.includes(ex.toLowerCase()));
+        }
+
+        async function runModule(id) {
+            const mod = MODULES.find(m => m.id === id);
+            if (!mod || runningModules.has(id)) return;
+            const exec = async () => {
+                runningModules.add(id);
+                renderScanCards();
+                logEvent(`Старт: ${mod[prefs.lang][0]}`);
+                if (getToken()) {
+                    try {
+                        const dry = await agentFetch(`/clean?dry=1`, { method: "POST", body: JSON.stringify({ module_id: id }) });
+                        const mb = (dry.bytes / 1048576).toFixed(1);
+                        setProgress(50, `${mod[prefs.lang][0]} — ${mb} МБ`);
+                        const rr = await agentFetch(`/clean`, { method: "POST", body: JSON.stringify({ module_id: id }) });
+                        if (rr && typeof rr.bytes === "number") { freedGb += rr.bytes / 1073741824; mod._realMb = 0; mod._realCount = 0; }
+                        logEvent(`Готово: ${mod[prefs.lang][0]} (+${(rr.bytes / 1048576).toFixed(1)} МБ${rr.count != null ? ", " + rr.count + " элем." : ""})`);
+                        setProgress(100, `${mod[prefs.lang][0]} — готово`);
+                        showToast(`+${(rr.bytes / 1048576).toFixed(1)} МБ`);
+                        await new Promise(r => setTimeout(r, 600));
+                        setProgress(0, `${mod[prefs.lang][0]} — очищено`);
+                    } catch (e) {
+                        logEvent(`Ошибка агента: ${e.message}`);
+                        showToast(`Ошибка: ${e.message}`);
+                        runningModules.delete(id);
+                        renderScanCards();
+                        return;
+                    }
+                } else {
+                    for (let p = 25; p <= 100; p += 25) {
+                        setProgress(p, `${mod[prefs.lang][0]} (${p}%)`);
+                        await new Promise(r => setTimeout(r, 90));
+                    }
+                    freedGb += mod.gb;
+                    const simulatedCount = Math.floor(Math.random() * 200) + 50;
+                    logEvent(`Демо: ${mod[prefs.lang][0]} (+${mod.gb.toFixed(2)} ГБ, ${simulatedCount} элем.)`);
+                }
+                lastRun = new Date().toLocaleTimeString();
+                runningModules.delete(id);
+                renderKpis();
+                renderScanCards();
+            };
+            if (mod.risk) openModal({ title: I18N[prefs.lang].confirmTitle, text: I18N[prefs.lang].confirmRisk, onOk: exec });
+            else await exec();
+        }
+
+        function renderKpis() {
+            const t = I18N[prefs.lang];
+            document.getElementById("kpiModeLbl").textContent = t.kpiMode;
+            document.getElementById("kpiFreedLbl").textContent = t.kpiFreed;
+            document.getElementById("kpiProgLbl").textContent = t.kpiProg;
+            document.getElementById("kpiLastLbl").textContent = t.kpiLast;
+            document.getElementById("kpiModeVal").textContent = agentOnline ? t.kpiModeReal : t.kpiModeDemo;
+            const _mb = freedGb * 1024;
+            document.getElementById("kpiFreedVal").textContent = isFinite(_mb) ? (_mb >= 1024 ? `${(_mb / 1024).toFixed(2)} ГБ` : `${_mb.toFixed(1)} МБ`) : "0.0 МБ";
+            document.getElementById("kpiLastVal").textContent = lastRun;
+        }
+
+        function renderTabs() {
+            const bar = document.getElementById("tabsBar");
+            bar.replaceChildren();
+            for (const tab of TABS) {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "btn" + (prefs.section === tab.id ? " active" : "");
+                b.textContent = tab[prefs.lang];
+                b.addEventListener("click", () => {
+                    prefs.section = tab.id;
+                    writeJson(KEYS.prefs, prefs);
+                    document.querySelectorAll("[data-section]").forEach(s => s.classList.toggle("hidden", s.dataset.section !== prefs.section));
+                    renderTabs();
+                });
+                bar.appendChild(b);
+            }
+            document.querySelectorAll("[data-section]").forEach(s => s.classList.toggle("hidden", s.dataset.section !== prefs.section));
+        }
+
+        function renderScanCards() {
+            const t = I18N[prefs.lang];
+            const toggleBtn = document.getElementById("toggleAllProfilesBtn");
+            toggleBtn.textContent = prefs.showAllProfiles ? t.showCore7 : t.showAll62;
+            toggleBtn.classList.toggle("active", Boolean(prefs.showAllProfiles));
+
+            const filters = document.getElementById("catFilters");
+            filters.replaceChildren();
+            for (const [k, label] of Object.entries(t.cats)) {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "btn" + (prefs.cat === k ? " active" : "");
+                b.textContent = label;
+                b.addEventListener("click", () => { prefs.cat = k; writeJson(KEYS.prefs, prefs); renderScanCards(); });
+                filters.appendChild(b);
+            }
+
+            const q = searchText.trim().toLowerCase();
+            const list = MODULES.filter(m => (prefs.cat === "all" || m.cat === prefs.cat) && (!q || `${m[prefs.lang][0]} ${m[prefs.lang][1]}`.toLowerCase().includes(q)));
+
+            document.getElementById("moduleCountBadge").textContent = t.shownCount(list.length, MODULES.length);
+
+            const grid = document.getElementById("scanCards");
+            grid.replaceChildren();
+
+            for (const m of list) {
+                const card = document.createElement("div");
+                card.className = "glass card";
+
+                const title = document.createElement("strong");
+                title.textContent = m[prefs.lang][0];
+
+                const meta = document.createElement("div");
+                meta.className = "muted";
+                meta.textContent = m._realMb != null
+                    ? `${m._realMb.toFixed(1)} МБ${m._realCount != null ? " • " + m._realCount + " элем." : ""}`
+                    : `~${m.gb.toFixed(2)} ГБ (оценка)${m.risk ? " • Осторожно" : ""}`;
+
+                const desc = document.createElement("div");
+                desc.className = "muted";
+                desc.textContent = m[prefs.lang][1];
+
+                const row = document.createElement("div");
+                row.className = "controls";
+
+                const prevBtn = document.createElement("button");
+                prevBtn.type = "button";
+                prevBtn.className = "btn";
+                prevBtn.textContent = t.dryRunBtn;
+                prevBtn.addEventListener("click", async () => {
+                    try {
+                        const r = await agentFetch(`/clean?dry=1`, { method: "POST", body: JSON.stringify({ module_id: m.id }) });
+                        openModal({ title: t.dryRunTitle, text: `${m[prefs.lang][0]} — ${(r.bytes / 1048576).toFixed(1)} МБ`, items: m.paths, okOnly: true });
+                    } catch (e) {
+                        openModal({ title: t.dryRunTitle, text: `Ошибка: ${e.message}`, items: m.paths, okOnly: true });
+                    }
+                });
+
+                const runBtn = document.createElement("button");
+                runBtn.type = "button";
+                runBtn.className = "btn primary";
+                const busy = runningModules.has(m.id);
+                runBtn.disabled = busy;
+                runBtn.textContent = busy ? t.running : t.cleanBtn;
+                runBtn.addEventListener("click", () => runModule(m.id));
+
+                row.append(prevBtn, runBtn);
+                card.append(title, meta, desc, row);
+                grid.appendChild(card);
+            }
+        }
+
+        async function refreshModuleSizes() {
+            if (!getToken()) return;
+            for (const m of MODULES) {
+                try {
+                    const r = await agentFetch("/clean?dry=1", { method: "POST", body: JSON.stringify({ module_id: m.id }) });
+                    m._realMb = (r && typeof r.bytes === "number") ? r.bytes / 1048576 : null;
+                    m._realCount = (r && typeof r.count === "number") ? r.count : null;
+                } catch { m._realMb = null; m._realCount = null; }
+            }
+            renderScanCards();
+        }
+
+        async function loadRealDisk() {
+            const dc = document.getElementById("diskCards");
+            dc.replaceChildren();
+            if (!getToken()) {
+                const c = document.createElement("div"); c.className = "glass card";
+                const m = document.createElement("div"); m.className = "muted"; m.textContent = "Введите токен агента.";
+                c.appendChild(m); dc.appendChild(c); return;
+            }
+            try {
+                const disks = await agentFetch("/disk");
+                disks.forEach(d => {
+                    const c = document.createElement("div"); c.className = "glass card";
+                    const nm = document.createElement("strong"); nm.textContent = `${d.name} (${d.mount})`;
+                    const inf = document.createElement("div"); inf.className = "muted"; inf.textContent = `${d.free_gb.toFixed(1)} ГБ свободно • ${d.total_gb.toFixed(1)} ГБ всего • занято ${d.used_pct.toFixed(1)}%`;
+                    const tr = document.createElement("div"); tr.className = "progress-track";
+                    const fl = document.createElement("div"); fl.className = "progress-fill"; fl.style.width = `${Math.min(100, d.used_pct)}%`;
+                    tr.appendChild(fl); c.append(nm, inf, tr); dc.appendChild(c);
+                });
+            } catch (e) {
+                const c = document.createElement("div"); c.className = "glass card";
+                const m = document.createElement("div"); m.className = "muted"; m.textContent = `Ошибка агента: ${e.message}`;
+                c.appendChild(m); dc.appendChild(c);
+            }
+        }
+
+        async function loadRealHardware() {
+            const hc = document.getElementById("hwCards");
+            hc.replaceChildren();
+            if (!getToken()) {
+                ["ЦП (CPU)", "Оперативная память"].forEach(label => {
+                    const c = document.createElement("div"); c.className = "glass card";
+                    const nm = document.createElement("strong"); nm.textContent = label;
+                    const v = document.createElement("div"); v.className = "muted"; v.textContent = "Токен не задан.";
+                    c.append(nm, v); hc.appendChild(c);
+                }); return;
+            }
+            try {
+                const [cpu, mem] = await Promise.all([agentFetch("/cpu"), agentFetch("/memory")]);
+                [{ label: "ЦП (CPU)", val: `${cpu.brand} • ${cpu.cores} ядер • ${cpu.usage_pct.toFixed(1)}%` },
+                { label: "Оперативная память", val: `${mem.used_gb.toFixed(1)} / ${mem.total_gb.toFixed(1)} ГБ • ${mem.used_pct.toFixed(1)}%` }]
+                    .forEach(c => {
+                        const card = document.createElement("div"); card.className = "glass card";
+                        const nm = document.createElement("strong"); nm.textContent = c.label;
+                        const v = document.createElement("div"); v.className = "muted"; v.textContent = c.val;
+                        card.append(nm, v); hc.appendChild(card);
+                    });
+            } catch (e) {
+                const c = document.createElement("div"); c.className = "glass card";
+                const m = document.createElement("div"); m.className = "muted"; m.textContent = `Ошибка агента: ${e.message}`;
+                c.appendChild(m); hc.appendChild(c);
+            }
+        }
+
+        async function loadRealStartup() {
+            const sl = document.getElementById("startupList");
+            sl.replaceChildren();
+            if (!getToken()) {
+                const row = document.createElement("div"); row.className = "row-item";
+                const m = document.createElement("div"); m.className = "muted"; m.textContent = "Токен не задан.";
+                row.appendChild(m); sl.appendChild(row); return;
+            }
+            try {
+                const items = await agentFetch("/startup");
+                if (!items.length) {
+                    const row = document.createElement("div"); row.className = "row-item";
+                    const m = document.createElement("div"); m.className = "muted"; m.textContent = "Записей не найдено.";
+                    row.appendChild(m); sl.appendChild(row); return;
+                }
+                items.forEach(it => {
+                    const row = document.createElement("div"); row.className = "row-item";
+                    const left = document.createElement("div");
+                    const nm = document.createElement("strong"); nm.textContent = it.name;
+                    const im = document.createElement("div"); im.className = "muted"; im.textContent = `${it.scope} • ${it.path}`;
+                    left.append(nm, im);
+                    const badge = document.createElement("span");
+                    badge.className = "badge " + (it.enabled ? "ok" : "warn");
+                    badge.textContent = it.enabled ? "включено" : "отключено";
+                    row.append(left, badge); sl.appendChild(row);
+                });
+            } catch (e) {
+                const row = document.createElement("div"); row.className = "row-item";
+                const m = document.createElement("div"); m.className = "muted"; m.textContent = `Ошибка агента: ${e.message}`;
+                row.appendChild(m); sl.appendChild(row);
+            }
+        }
+
+        async function loadRealSoftware() {
+            const sfl = document.getElementById("softList");
+            sfl.replaceChildren();
+            if (!getToken()) {
+                const row = document.createElement("div"); row.className = "row-item";
+                const m = document.createElement("div"); m.className = "muted"; m.textContent = "Токен не задан.";
+                row.appendChild(m); sfl.appendChild(row); return;
+            }
+            try {
+                const apps = await agentFetch("/software");
+                apps.slice(0, 200).forEach(s => {
+                    const row = document.createElement("div"); row.className = "row-item";
+                    const left = document.createElement("div");
+                    const nm = document.createElement("strong"); nm.textContent = s.name;
+                    const mt = document.createElement("div"); mt.className = "muted"; mt.textContent = `${s.version || "—"} • ${s.publisher || "—"} • ${s.size_mb.toFixed(1)} МБ`;
+                    left.append(nm, mt); row.append(left); sfl.appendChild(row);
+                });
+            } catch (e) {
+                const row = document.createElement("div"); row.className = "row-item";
+                const m = document.createElement("div"); m.className = "muted"; m.textContent = `Ошибка агента: ${e.message}`;
+                row.appendChild(m); sfl.appendChild(row);
+            }
+        }
+
+        function renderAll() {
+            const t = I18N[prefs.lang];
+            document.getElementById("demoBannerText").textContent = t.banner;
+            const ab = document.getElementById("agentBadge");
+            ab.textContent = agentOnline ? t.agentOn : t.agentOff;
+            ab.className = "badge " + (agentOnline ? "ok" : "warn");
+            document.getElementById("headerSub").textContent = t.headerSub;
+            document.getElementById("openSettingsBtn").textContent = t.settings;
+            document.getElementById("headerScanBtn").textContent = t.headerScan;
+            document.querySelectorAll("[data-lang]").forEach(b => b.classList.toggle("active", b.dataset.lang === prefs.lang));
+            document.getElementById("scanTitle").textContent = t.scanTitle;
+            document.getElementById("scanSub").textContent = t.scanSub;
+            document.getElementById("runScanBtn").textContent = t.runScan;
+            document.getElementById("cleanSafeBtn").textContent = t.cleanSafe;
+            document.getElementById("scanSearch").placeholder = t.search;
+            if (!document.getElementById("scanStage").textContent) setProgress(0, t.scanReady);
+            document.getElementById("startupTitle").textContent = t.startupTitle; loadRealStartup();
+            document.getElementById("diskTitle").textContent = t.diskTitle; loadRealDisk();
+            document.getElementById("hwTitle").textContent = t.hwTitle;
+            document.getElementById("checkAgentBtn").textContent = t.checkAgent; loadRealHardware();
+            document.getElementById("restoreTitle").textContent = t.restoreTitle;
+            document.getElementById("createRpBtn").textContent = t.createRp;
+            document.getElementById("softTitle").textContent = t.softTitle; loadRealSoftware();
+            document.getElementById("exclTitle").textContent = t.exclTitle;
+            document.getElementById("addExclBtn").textContent = t.addExcl;
+            document.getElementById("auditTitle").textContent = t.auditTitle;
+            document.getElementById("copyPsBtn").textContent = t.copyPs;
+            document.getElementById("exportJsonBtn").textContent = t.exportJson;
+            document.getElementById("exportCsvBtn").textContent = t.exportCsv;
+            document.getElementById("exportTxtBtn").textContent = t.exportTxt;
+            document.getElementById("clearAuditBtn").textContent = t.clearLog;
+            renderKpis(); renderTabs(); renderScanCards(); renderAudit();
+        }
+
+        function renderDrawer() {
+            const t = I18N[prefs.lang];
+            document.getElementById("drawerTitle").textContent = t.drawerTitle;
+            document.getElementById("liquidGlassLbl").textContent = t.liquidGlass;
+            document.getElementById("liquidGlassBtn").textContent = prefs.liquidGlass ? "ВКЛ" : "ВЫКЛ";
+            document.getElementById("blurLbl").textContent = t.blurLbl;
+            document.getElementById("blurRange").value = String(prefs.blur);
+            document.getElementById("gpuEconLbl").textContent = t.gpuEcon;
+            document.getElementById("gpuEconBtn").textContent = prefs.noGlass ? "ВКЛ" : "ВЫКЛ";
+            document.getElementById("compactLbl").textContent = t.compact;
+            document.getElementById("compactBtn").textContent = prefs.compact ? "ВКЛ" : "ВЫКЛ";
+            document.getElementById("bgLbl").textContent = t.bgLbl;
+            document.getElementById("bgSearch").placeholder = t.bgSearch;
+            document.getElementById("uploadLbl").textContent = t.uploadLbl;
+            document.getElementById("accentLbl").textContent = t.accentLbl;
+            document.getElementById("resetThemeBtn").textContent = t.resetTheme;
+
+            // Обновление текста кнопки загрузки файла
+            document.getElementById("triggerBgUpload").textContent = t.chooseFile;
+
+            const q = bgSearchText.trim().toLowerCase();
+            const bgs = BACKGROUNDS.filter(b => !q || b.name.toLowerCase().includes(q));
+            const bgGrid = document.getElementById("bgGrid");
+            bgGrid.replaceChildren();
+
+            bgs.forEach(bg => {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "bg-swatch" + (!customBlobUrl && prefs.bg === bg.id ? " active" : "");
+                b.style.background = bg.type === "css" ? bg.css : "linear-gradient(135deg,#334155,#0f172a)";
+                b.textContent = bg.name;
+                b.addEventListener("click", () => {
+                    if (customBlobUrl) { URL.revokeObjectURL(customBlobUrl); customBlobUrl = ""; }
+                    prefs.bg = bg.id; applyTheme();
+                });
+                bgGrid.appendChild(b);
+            });
+
+            const ar = document.getElementById("accentRow");
+            ar.replaceChildren();
+            ACCENTS.forEach((acc, idx) => {
+                const d = document.createElement("button");
+                d.type = "button";
+                d.className = "accent-dot" + (prefs.accent === idx ? " active" : "");
+                d.style.background = `linear-gradient(135deg,${acc.a},${acc.b})`;
+                d.addEventListener("click", () => { prefs.accent = idx; applyTheme(); });
+                ar.appendChild(d);
+            });
+        }
+
+        function renderAudit() {
+            const ul = document.getElementById("auditList");
+            ul.replaceChildren();
+            audit.forEach(line => { const li = document.createElement("li"); li.textContent = line; ul.appendChild(li); });
+        }
+
+        function downloadFile(content, name, mime) {
+            const blob = new Blob([content], { type: mime });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a"); a.href = url; a.download = name; a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ИСПРАВЛЕНИЕ ЯЗЫКА: Добавлен вызов renderScanCards()
+        document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => {
+            prefs.lang = b.dataset.lang;
+            writeJson(KEYS.prefs, prefs);
+            renderAll();
+            renderDrawer();
+            renderScanCards(); // <-- Перерисовываем карточки на новом языке
+        }));
+
+        document.getElementById("toggleAllProfilesBtn").addEventListener("click", () => { prefs.showAllProfiles = !prefs.showAllProfiles; writeJson(KEYS.prefs, prefs); renderScanCards(); });
+
+        let searchTimer = null;
+        document.getElementById("scanSearch").addEventListener("input", e => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => { searchText = e.target.value; renderScanCards(); }, 120);
+        });
+
+        document.getElementById("bgSearch").addEventListener("input", e => { bgSearchText = e.target.value; renderDrawer(); });
+
+        const runSmartScan = async () => {
+            const t = I18N[prefs.lang];
+            for (let p = 20; p <= 100; p += 20) { setProgress(p, `${t.scanRunning} ${p}%`); await new Promise(r => setTimeout(r, 100)); }
+            setProgress(100, t.scanDone);
+            logEvent("Выполнено умное сканирование");
+            await new Promise(r => setTimeout(r, 600));
+            setProgress(0, I18N[prefs.lang].scanDone);
+        };
+
+        document.getElementById("runScanBtn").addEventListener("click", runSmartScan);
+        document.getElementById("headerScanBtn").addEventListener("click", () => { prefs.section = "scan"; renderTabs(); runSmartScan(); });
+        document.getElementById("cleanSafeBtn").addEventListener("click", async () => { for (const m of MODULES.filter(x => !x.risk)) await runModule(m.id); });
+
+        async function refreshAgentStatus() { agentOnline = await agentPing(); renderAll(); }
+        document.getElementById("checkAgentBtn").addEventListener("click", async () => { await refreshAgentStatus(); logEvent(`Проверка агента: ${agentOnline ? "онлайн" : "офлайн"}`); });
+
+        document.getElementById("createRpBtn").addEventListener("click", async () => {
+            if (!getToken()) { showToast("Нет токена"); return; }
+            try {
+                const r = await agentFetch("/restore", { method: "POST", body: JSON.stringify({ desc: "WinClean UI restore point" }) });
+                showToast(r.ok ? "Точка создана" : "Не удалось создать точку");
+            } catch (e) { showToast("Ошибка: " + e.message); }
+        });
+
+        document.getElementById("addExclBtn").addEventListener("click", () => {
+            const inp = document.getElementById("exclInput");
+            const val = inp.value.trim();
+            if (!val || exclusions.includes(val)) return;
+            exclusions.push(val); writeJson(KEYS.excl, exclusions); inp.value = ""; renderAll();
+        });
+
+        document.getElementById("copyPsBtn").addEventListener("click", () => {
+            const cmd = '$d=Get-PSDrive C; $t=(Get-ChildItem $env:TEMP -Recurse -Force -EA SilentlyContinue|Measure-Object Length -Sum).Sum; "C: $([math]::Round($d.Free/1GB,2)) GB | TEMP: $([math]::Round($t/1MB,1)) MB"';
+            const ta = document.createElement("textarea"); ta.value = cmd; document.body.appendChild(ta); ta.select();
+            try { document.execCommand("copy"); } catch { }
+            document.body.removeChild(ta); logEvent("Скопирована команда PowerShell"); showToast("PowerShell");
+        });
+
+        document.getElementById("exportJsonBtn").addEventListener("click", () => downloadFile(JSON.stringify(audit, null, 2), "winclean-audit.json", "application/json"));
+        document.getElementById("exportCsvBtn").addEventListener("click", () => { const csv = "entry\n" + audit.map(l => `"${l.replace(/"/g, '""')}"`).join("\n"); downloadFile(csv, "winclean-audit.csv", "text/csv;charset=utf-8"); });
+        document.getElementById("exportTxtBtn").addEventListener("click", () => downloadFile(audit.join("\n"), "winclean-audit.txt", "text/plain;charset=utf-8"));
+        document.getElementById("clearAuditBtn").addEventListener("click", () => { audit = []; writeJson(KEYS.audit, audit); renderAudit(); });
+
+        const setDrawer = open => { document.getElementById("drawerBackdrop").classList.toggle("open", open); document.getElementById("settingsDrawer").classList.toggle("open", open); };
+        document.getElementById("openSettingsBtn").addEventListener("click", () => setDrawer(true));
+        document.getElementById("closeSettingsBtn").addEventListener("click", () => setDrawer(false));
+        document.getElementById("drawerBackdrop").addEventListener("click", () => setDrawer(false));
+
+        document.getElementById("liquidGlassBtn").addEventListener("click", () => { prefs.liquidGlass = !prefs.liquidGlass; applyTheme(); });
+        document.getElementById("blurRange").addEventListener("input", e => { prefs.blur = Number(e.target.value) || 0; applyTheme(); });
+        document.getElementById("gpuEconBtn").addEventListener("click", () => { prefs.noGlass = !prefs.noGlass; applyTheme(); });
+        document.getElementById("compactBtn").addEventListener("click", () => { prefs.compact = !prefs.compact; applyTheme(); });
+
+        // ИСПРАВЛЕННАЯ ЛОГИКА ЗАГРУЗКИ ФОНА
+        document.getElementById("triggerBgUpload").addEventListener("click", () => {
+            document.getElementById("bgUploadInput").click();
+        });
+
+        document.getElementById("bgUploadInput").addEventListener("change", async e => {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            if (f.size > 4 * 1024 * 1024) { logEvent("Фон отклонён: размер > 4 МБ"); return; }
+
+            // Проверка типа файла
+            const validTypes = ['image/png', 'image/jpeg', 'image/webp', 'image/avif'];
+            if (!validTypes.includes(f.type)) {
+                logEvent("Фон отклонён: неверный формат");
+                return;
+            }
+
+            if (customBlobUrl) URL.revokeObjectURL(customBlobUrl);
+            customBlobUrl = URL.createObjectURL(f);
+
+            // Показываем имя файла
+            document.getElementById("bgFileName").textContent = f.name;
+
+            applyTheme();
+        });
+
+        document.getElementById("resetThemeBtn").addEventListener("click", () => {
+            if (customBlobUrl) { URL.revokeObjectURL(customBlobUrl); customBlobUrl = ""; }
+            document.getElementById("bgFileName").textContent = "";
+            document.getElementById("bgUploadInput").value = "";
+            prefs = { ...DEFAULT_PREFS, lang: prefs.lang }; applyTheme(); renderAll();
+        });
+
+        document.getElementById("modalCancel").addEventListener("click", closeModal);
+        document.getElementById("modalOk").addEventListener("click", async () => { const fn = pendingModalOk; closeModal(); if (fn) await fn(); });
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) stopCanvas();
+            else { const bg = BACKGROUNDS.find(b => b.id === prefs.bg); if (bg && bg.type === "canvas" && !customBlobUrl) startCanvas(bg.mode); }
+        });
+
+        window.addEventListener("beforeunload", () => { if (customBlobUrl) URL.revokeObjectURL(customBlobUrl); });
+
+        let agentPingTimer = null;
+        function startAgentPing() {
+            if (agentPingTimer) clearInterval(agentPingTimer);
+            agentPingTimer = setInterval(() => { if (!document.hidden) refreshAgentStatus(); }, 10000);
+        }
+
+        document.addEventListener("visibilitychange", () => {
+            if (document.hidden) { if (agentPingTimer) clearInterval(agentPingTimer); agentPingTimer = null; }
+            else startAgentPing();
+        });
+
+        applyTheme(); renderAll(); refreshAgentStatus(); startAgentPing(); refreshModuleSizes();
+    </script>
 </body>
 </html>
